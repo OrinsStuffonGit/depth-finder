@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   =====================================================================
-  DEPTH FINDER v0.17 — a top-down tactical submarine combat game
+  DEPTH FINDER v0.18 — a top-down tactical submarine combat game
   © 2026 Orin Wells. All rights reserved.
   Depth Finder is free to play for personal, noncommercial use only.
   You may not sell, sublicense, or commercially exploit this game or its
@@ -15,7 +15,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="author" content="Orin Wells">
 <meta name="copyright" content="© 2026 Orin Wells — Free to play for personal, noncommercial use only. All rights reserved.">
-<title>Depth Finder v0.17</title>
+<title>Depth Finder v0.18</title>
 <style>
 /* ==== styles/bridge.css ==== */
 /* =====================================================================
@@ -817,7 +817,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
   <!-- ================= COMPACT TOP HUD STRIP ================= -->
   <header id="topbar">
     <div class="hud-title">
-      <span class="brand">DEPTH FINDER</span><span class="ver">v0.17</span>
+      <span class="brand">DEPTH FINDER</span><span class="ver">v0.18</span>
       <span class="vessel" id="vesselName">NO VESSEL</span>
     </div>
     <button class="power-pill idle" id="powerHud" data-open="power" aria-controls="drawer-power" aria-expanded="false" title="Reactor output vs. active power draw — tap for POWER options">
@@ -2672,6 +2672,7 @@ const DFWorld = (() => {
   }
 
   /* ---------------- mine fields (dangerous to both sides) ---------------- */
+  function markMineGone(f, mi) { const dd = diff(key(cidx(f.x), cidx(f.y))); dd.mines = dd.mines || {}; dd.mines[f.id + '#' + mi] = true; }
   function updateMines(dt) {
     const P = (typeof DFSim !== 'undefined' && DFSim.isDeployed()) ? DFSim.sim : null;
     if (!P) return;
@@ -2680,7 +2681,7 @@ const DFWorld = (() => {
       f.mines.forEach((m, mi) => {
         if (m.gone) return;
         if (d && d.mines && d.mines[f.id + '#' + mi]) { m.gone = true; return; }
-        const boom = (x, y) => { m.gone = true; const dd = diff(key(cidx(f.x), cidx(f.y))); dd.mines = dd.mines || {}; dd.mines[f.id + '#' + mi] = true; return { x, y }; };
+        const boom = (x, y) => { if (typeof DFDyn !== 'undefined') DFDyn.blastCreatures(m.x, m.y, 110, 22, 'mine'); m.gone = true; const dd = diff(key(cidx(f.x), cidx(f.y))); dd.mines = dd.mines || {}; dd.mines[f.id + '#' + mi] = true; return { x, y }; };
         if (Math.hypot(P.x - m.x, P.y - m.y) < (P.stats.hullRadius || 40) * 0.8 + 22) {
           boom(); DFEnemies.damagePlayer(34, m.x, m.y, 'drifting mine');
           DFEnemies.E.fx.push({ kind: 'boom', x: m.x, y: m.y, t: 0, r: 70, color: '#ffd27a' });
@@ -2730,7 +2731,7 @@ const DFWorld = (() => {
   function chunkData(cx, cy) { if (dataSeed !== W.seed) { dataCache.clear(); dataSeed = W.seed; } const k = cx + ',' + cy; let c = W.chunks.get(k) || dataCache.get(k); if (!c) { c = genChunk(W.seed, cx, cy); dataCache.set(k, c); if (dataCache.size > 400) dataCache.delete(dataCache.keys().next().value); } return c; }
   function chunkAt(cx, cy) { return genChunk(W.seed, cx, cy); }
 
-  return { W, CHUNK, LOAD_R, KEEP_R, newGame, genSeaLife, update, genChunk, chunkAt, ensureLoaded, hash3, cidx, key, OBJECTS: DF_WORLD_OBJECTS,
+  return { markMineGone, W, CHUNK, LOAD_R, KEEP_R, newGame, genSeaLife, update, genChunk, chunkAt, ensureLoaded, hash3, cidx, key, OBJECTS: DF_WORLD_OBJECTS,
     get seed() { return W.seed; }, chunkData, loaded: () => W.chunks.size, diffs: () => W.diffs };
 })();
 
@@ -2767,7 +2768,7 @@ const DFPath = (() => {
   }
   function exactBlocked(clear) {
     if (typeof DFWorld === 'undefined' || !DFWorld.W.map || !DFWorld.W.map.unbounded) return (x, y) => !!(typeof DFSim !== 'undefined' && DFSim.rockPush && DFSim.rockPush(x, y, clear));
-    return (px, py) => {
+    const rockTest = (px, py) => {
       const L = lobesNear(Math.floor(px / 1600), Math.floor(py / 1600));
       for (let n = 0; n < L.length; n++) {
         const l = L[n];
@@ -2779,11 +2780,19 @@ const DFPath = (() => {
       }
       return false;
     };
+    // v0.18: also treat every registered static obstacle (whirlpools, wrecks, lairs, mine fields, derricks...) as blocked
+    return (px, py) => rockTest(px, py) || (typeof DFObstacles !== 'undefined' && DFObstacles.staticBlocked(px, py, 0));
   }
   // Per-chunk cached blocked grid, built once from the chunk and its neighbours' rocks.
+  let dgSig = null, dgChk = 0;
   function chunkGrid(cx, cy) {
     const seed = (typeof DFWorld !== 'undefined') ? DFWorld.seed : 0;
     if (seed !== gridSeed) { grids.clear(); gridSeed = seed; }
+    // v0.18: derricks are built during play; rebuild cached grids when the derrick count changes
+    if (typeof DFResources !== 'undefined' && DFResources.R && DFResources.R.nodes) {
+      const now = clock();
+      if (now - dgChk > 500) { dgChk = now; const sig = DFResources.R.nodes.filter(n => n.state === 'derrick' || n.state === 'building').length; if (dgSig !== null && sig !== dgSig) grids.clear(); dgSig = sig; }
+    }
     const k = cx + ',' + cy;
     let g = grids.get(k);
     if (g) return g;
@@ -2816,9 +2825,22 @@ const DFPath = (() => {
         }
       }
     }
+    // v0.18: stamp static avoid-circles (data-driven via DFObstacles)
+    if (typeof DFObstacles !== 'undefined') {
+      DFObstacles.staticNear(cx, cy).forEach(o => {
+        const R = o.r + CELL * 0.5;
+        const a0 = Math.max(0, Math.floor((o.x - R - x0) / CELL - 0.5)), a1 = Math.min(CPC - 1, Math.ceil((o.x + R - x0) / CELL - 0.5));
+        const b0 = Math.max(0, Math.floor((o.y - R - y0) / CELL - 0.5)), b1 = Math.min(CPC - 1, Math.ceil((o.y + R - y0) / CELL - 0.5));
+        for (let a = a0; a <= a1; a++) for (let b = b0; b <= b1; b++) {
+          const x = x0 + (a + 0.5) * CELL, y = y0 + (b + 0.5) * CELL;
+          if (Math.hypot(x - o.x, y - o.y) <= R) g[b * CPC + a] = 1;
+        }
+      });
+    }
     grids.set(k, g);
     return g;
   }
+
   const fdiv = (v, d) => Math.floor(v / d);
   function cellBlocked(gx, gy) {
     const cx = fdiv(gx, CPC), cy = fdiv(gy, CPC);
@@ -3297,14 +3319,19 @@ const DFAudio = (() => {
     amb = { eng, o1, o2, o3, lp, lfo, seaG, last: -1 };
   }
 
-  // Engine follows the sub's speed (kts); idle hum when stopped, silent before launch.
-  function setEngine(kts, deployed) {
+  // v0.18: engine drone level — barely audible at idle / cruise, rising steeply only near max throttle.
+  function engineLevel(frac) { const v = Math.max(0, Math.min(1, frac || 0)); return 0.006 + 0.25 * Math.pow(v, 3); }
+  // Engine follows the throttle (0..1 of top speed); idle hum when stopped, silent before launch.
+  function setEngine(kts, deployed, throttleFrac) {
     if (!ctx || !amb) return;
-    const v = deployed ? Math.min(1, Math.abs(kts || 0) / 30) : -1;
+    let v;
+    if (!deployed) v = -1;
+    else if (typeof throttleFrac === 'number' && isFinite(throttleFrac)) v = Math.min(1, Math.abs(throttleFrac));
+    else v = Math.min(1, Math.abs(kts || 0) / 30);
     if (Math.abs(v - amb.last) < 0.01) return;
     amb.last = v;
     const t = ctx.currentTime;
-    amb.eng.gain.setTargetAtTime(v < 0 ? 0 : 0.07 + 0.2 * v, t, 0.4);
+    amb.eng.gain.setTargetAtTime(v < 0 ? 0 : engineLevel(v), t, 0.4);
     const base = 38 + 34 * Math.max(0, v);
     amb.o1.frequency.setTargetAtTime(base, t, 0.5);
     amb.o2.frequency.setTargetAtTime(base * 2.01, t, 0.5);
@@ -3317,7 +3344,7 @@ const DFAudio = (() => {
     unlock() { ensure(); },
     setMuted(m) { muted = !!m; if (master) master.gain.setTargetAtTime(muted ? 0 : MASTER, ctx.currentTime, 0.02); },
     isMuted() { return muted; },
-    setEngine,
+    setEngine, engineLevel,
 
     // Sonar ping: bright fundamental + harmonics + tiny attack tick, long echo returns through the reverb.
     ping() {
@@ -4282,7 +4309,8 @@ const DFSim = (() => {
     const baseRate = (sim.hetActive > 0 ? st.hetTurnRate : st.turnRate) * (sim.hetActive > 0 ? L.propulsion.hetBonus : 1) * sysProp * (sim.evasive ? EVASIVE.turnMul : 1);
     if (sim.target) {
       const pw = pathSteer(dt);
-      const steerTo = pw || sim.target;
+      let steerTo = pw || sim.target;
+      if (typeof DFDyn !== 'undefined' && sim.speed >= 0) steerTo = DFDyn.dodge(sim.x, sim.y, steerTo) || steerTo;   // v0.18 steer around whales
       const dx = steerTo.x - sim.x, dy = steerTo.y - sim.y;
       distTarget = Math.hypot(sim.target.x - sim.x, sim.target.y - sim.y);
       const brg = bearingOf(dx, dy);
@@ -4478,6 +4506,8 @@ const DFSim = (() => {
     const x = sim.x + Math.sin(a) * off, y = sim.y - Math.cos(a) * off;
     const t = { x, y, heading, speed: tp.speed, range: tp.range, damage: tp.damage, visual: tp.visual,
       type: tp.id, dir: dir === 'aft' ? 'aft' : 'fore', travelled: 0, age: 0, trail: [] };
+    // v0.18: torpedoes lock onto the selected sea creature (or enemy)
+    if (typeof DFHud !== 'undefined' && DFHud.getFollow) { const f = DFHud.getFollow(); if (f && f.ref && (f.kind === 'creature' || f.kind === 'enemy') && !f.ref.gone) t.lock = f.ref; }
     sim.torpedoes.push(t);
     addBurst(tp.burstMW, tp.burstSec);
     breakStealth('torpedo');   // v0.14
@@ -4631,7 +4661,8 @@ const DFSim = (() => {
     if (hp.ref && hp.kind === 'raider' && sim.raiders.indexOf(hp.ref) < 0) { releaseHarpoon(); return; }
     if (hp.ref && hp.kind === 'emine' && typeof DFEnemies !== 'undefined' && (DFEnemies.E.mines || []).indexOf(hp.ref) < 0) { releaseHarpoon(); return; }
     if (hp.kind === 'enemy' && (!hp.ref || !hp.ref.alive)) { releaseHarpoon(); return; }
-    if (hp.ref && hp.kind !== 'anchor') { hp.tx = hp.ref.x; hp.ty = hp.ref.y; }
+    if (hp.ref && hp.kind === 'creature') { if (hp.ref.gone) { releaseHarpoon(); return; } hp.tx = hp.ref.cx; hp.ty = hp.ref.cy; }
+    else if (hp.ref && hp.kind !== 'anchor') { hp.tx = hp.ref.x; hp.ty = hp.ref.y; }
     // v0.06: tethered to an enemy sub — PULL reels the enemy in, HOLD keeps it tethered (both slow it).
     if (hp.state === 'latched' && hp.kind === 'enemy' && hp.ref && hp.mode === 'pull') {
       const o = hp.ref, dx = sim.x - o.x, dy = sim.y - o.y, d = Math.hypot(dx, dy);
@@ -4661,7 +4692,8 @@ const DFSim = (() => {
         const o = hp.ref, dx = sim.x - o.x, dy = sim.y - o.y, d = Math.hypot(dx, dy);
         if (d > 45) {
           const mv = Math.min(d - 45, h.pull * 1.3 * dt);
-          o.x += dx / d * mv; o.y += dy / d * mv;
+          if (hp.kind === 'creature') { o.cx += dx / d * mv; o.cy += dy / d * mv; if (o.kind !== 'eel') { o.x = o.cx; o.y = o.cy; } }
+          else { o.x += dx / d * mv; o.y += dy / d * mv; }
           const hit = rockPush(o.x, o.y, 8); if (hit) { o.x += hit.nx * hit.depth; o.y += hit.ny * hit.depth; }
           o.vx = 0; o.vy = 0;
         }
@@ -5599,6 +5631,7 @@ const DFEnemies = (() => {
     // v0.14: route around reefs with A* when the straight line to the goal is blocked
     const pg = pathGoal(e, goal, dt);
     let g = avoidRocks(e, pg.x, pg.y);
+    if (typeof DFDyn !== 'undefined') g = DFDyn.dodge(e.x, e.y, g) || g;   // v0.18 steer around whales
     if (e.unstickT > 0) {
       e.unstickT -= dt;
       if (e.unstickEsc == null) e.unstickEsc = escapeDir(e, pg);
@@ -6773,11 +6806,19 @@ const DFSeaLife = (() => {
     return c;
   }
 
+  // v0.18: remember a knocked-out / collected creature in its chunk state (persists across unload)
+  function markGone(c) {
+    c.gone = true;
+    const D = diffs(); let d = D.get(c.chunk); if (!d) { d = {}; D.set(c.chunk, d); }
+    d.sealife = d.sealife || {};
+    d.sealife[c.id] = Object.assign(d.sealife[c.id] || {}, { gone: true });
+    L.list = L.list.filter(o => o !== c);
+  }
   function diffs() { return DFWorld.diffs(); }
   function saveState(c) {
     const D = diffs(); let d = D.get(c.chunk); if (!d) { d = {}; D.set(c.chunk, d); }
     d.sealife = d.sealife || {};
-    d.sealife[c.id] = { cx: Math.round(c.cx), cy: Math.round(c.cy), heading: c.heading };
+    d.sealife[c.id] = { cx: Math.round(c.cx), cy: Math.round(c.cy), heading: c.heading, x: Math.round(c.x), y: Math.round(c.y), hp: c.hp, gone: !!c.gone };
   }
 
   // Rebuild the live list when chunks stream in or out; keep live state, restore saved state.
@@ -6793,7 +6834,8 @@ const DFSeaLife = (() => {
         const c = make(src, k);
         const d = diffs().get(k);
         const st = d && d.sealife && d.sealife[src.id];
-        if (st) { c.cx = st.cx; c.cy = st.cy; c.heading = st.heading; }
+        if (st && st.gone) return;                                   // v0.18: knocked out / collected creatures stay gone
+        if (st) { c.cx = st.cx; c.cy = st.cy; c.heading = st.heading; if (st.x != null) { c.x = st.x; c.y = st.y; } if (st.hp != null) c.hp = st.hp; }
         live.push(c);
       });
     });
@@ -6829,6 +6871,9 @@ const DFSeaLife = (() => {
       const c = L.list[i];
       if (Math.abs(c.cx - vx) > WAKE_R || Math.abs(c.cy - vy) > WAKE_R) { c.asleep = true; continue; }
       c.asleep = false;
+      if (c.gone) continue;
+      const dyn = typeof DFDyn !== 'undefined';
+      if (dyn && c.stunT > 0) { DFDyn.creatureStep(c, dt); c.pingT = Math.max(0, c.pingT - dt); continue; }   // v0.18 stunned: drift only
       const k = c.kind;
       if (k === 'fish') {
         // school centre mills slowly around home
@@ -6896,6 +6941,7 @@ const DFSeaLife = (() => {
         c.heading += Math.atan2(Math.sin(h - c.heading), Math.cos(h - c.heading)) * Math.min(1, dt);
       }
       c.pingT = Math.max(0, c.pingT - dt);
+      if (dyn) DFDyn.creatureStep(c, dt);
     }
   }
 
@@ -7106,7 +7152,8 @@ const DFSeaLife = (() => {
     worldTransform(ctx, V);
     for (let i = 0; i < L.list.length; i++) {
       const c = L.list[i];
-      if (!onScreen(V, c.cx, c.cy, 260) || !visible(c)) continue;
+      if (c.gone || !onScreen(V, c.cx, c.cy, 260) || !visible(c)) continue;
+      ctx.globalAlpha = c.stunT > 0 ? 0.55 + 0.25 * Math.sin(L.time * 9) : 1;
       if (c.kind === 'fish') drawFish(ctx, c, T, s);
       else if (c.kind === 'manta') drawManta(ctx, c, T, s);
       else if (c.kind === 'turtle') drawTurtle(ctx, c, T, s);
@@ -7136,7 +7183,376 @@ const DFSeaLife = (() => {
 
   function counts() { const o = {}; L.list.forEach(c => { o[c.kind] = (o[c.kind] || 0) + 1; }); return o; }
 
-  return { L, update, draw, drawGlow, onPing, drainEvents, visible, sync, counts, list: () => L.list };
+  return { markGone, L, update, draw, drawGlow, onPing, drainEvents, visible, sync, counts, list: () => L.list };
+})();
+
+/* ==== engine/dynamics.js ==== */
+/* =====================================================================
+   DEPTH FINDER v0.18 — SHARED OCEAN DYNAMICS
+   One place where the ocean's forces and weapons act on loose things:
+     DFObstacles  data-driven avoid-circles (whirlpools, wrecks, squid lairs,
+                  mine fields, derricks, whales) used by the A* route grids
+     DFDyn        whirlpool pull on mines, torpedoes and sea creatures;
+                  torpedo / mine / sonic / discharge hits on sea creatures;
+                  harpoon collection of sea creatures; whale steering dodge
+   All-ages: creatures are "knocked out" and drift off in a burst of bubbles.
+   ===================================================================== */
+const DFObstacles = (() => {
+  const providers = [];
+  function register(fn) { if (typeof fn === 'function') providers.push(fn); }
+  const num = v => typeof v === 'number' && isFinite(v);
+  // Static obstacles of one chunk, read generically from its object lists.
+  function chunkStatic(ch) {
+    const out = [];
+    if (!ch) return out;
+    (ch.whirlpools || []).forEach(w => out.push({ x: w.x, y: w.y, r: (w.outerR || 430) + 110, kind: 'whirlpool' }));
+    (ch.wrecks || []).forEach(w => out.push({ x: w.x, y: w.y, r: (w.len || 200) * 0.5 + 60, kind: 'wreck' }));
+    (ch.squids || []).forEach(q => out.push({ x: q.x, y: q.y, r: 150, kind: 'squid lair' }));
+    (ch.minefields || []).forEach(f => out.push({ x: f.x, y: f.y, r: (f.r || 250) + 70, kind: 'mine field' }));
+    // any other list whose objects declare an avoid / obstacle radius is picked up automatically
+    for (const k in ch) {
+      if (k === 'rocks' || k === 'sealife' || !Array.isArray(ch[k])) continue;
+      ch[k].forEach(o => { if (o && num(o.avoidR) && o.avoidR > 0 && num(o.x) && num(o.y)) out.push({ x: o.x, y: o.y, r: o.avoidR, kind: k }); });
+    }
+    return out;
+  }
+  // Built structures (derricks) live in the resource sim, not in chunk data.
+  function derricks() {
+    if (typeof DFResources === 'undefined' || !DFResources.R || !DFResources.R.nodes) return [];
+    return DFResources.R.nodes.filter(n => n.state === 'derrick' || n.state === 'building').map(n => ({ x: n.x, y: n.y, r: 120, kind: 'derrick' }));
+  }
+  function derrickSig() { return derricks().map(d => Math.round(d.x) + ':' + Math.round(d.y)).sort().join('|'); }
+  // Static avoid-circles overlapping chunk (cx, cy), cached per chunk.
+  const cache = new Map(); let cacheSeed = null, cacheSig = '';
+  function staticNear(cx, cy) {
+    const seed = (typeof DFWorld !== 'undefined') ? DFWorld.seed : 0, sig = derrickSig();
+    if (seed !== cacheSeed || sig !== cacheSig) { cache.clear(); cacheSeed = seed; cacheSig = sig; }
+    const k = cx + ',' + cy;
+    let L = cache.get(k); if (L) return L;
+    L = [];
+    const x0 = cx * 1600 - 800, x1 = cx * 1600 + 2400, y0 = cy * 1600 - 800, y1 = cy * 1600 + 2400;
+    const inRange = o => o.x + o.r > x0 && o.x - o.r < x1 && o.y + o.r > y0 && o.y - o.r < y1;
+    if (typeof DFWorld !== 'undefined' && DFWorld.chunkData) {
+      for (let i = cx - 1; i <= cx + 1; i++) for (let j = cy - 1; j <= cy + 1; j++) chunkStatic(DFWorld.chunkData(i, j)).forEach(o => { if (inRange(o)) L.push(o); });
+    }
+    derricks().forEach(o => { if (inRange(o)) L.push(o); });
+    providers.forEach(fn => { try { (fn(cx, cy) || []).forEach(o => { if (o && num(o.r) && inRange(o)) L.push(o); }); } catch (e) {} });
+    cache.set(k, L);
+    if (cache.size > 300) cache.delete(cache.keys().next().value);
+    return L;
+  }
+  function staticBlocked(x, y, pad) {
+    const L = staticNear(Math.floor(x / 1600), Math.floor(y / 1600));
+    for (let i = 0; i < L.length; i++) { const o = L[i], r = o.r + (pad || 0); if (Math.abs(o.x - x) < r && Math.abs(o.y - y) < r && Math.hypot(o.x - x, o.y - y) < r) return true; }
+    return false;
+  }
+  // Moving obstacles (large sea creatures) — handled by local steering, never stamped into grids.
+  function dynamic() {
+    const out = [];
+    if (typeof DFSeaLife !== 'undefined' && DFSeaLife.list) DFSeaLife.list().forEach(c => { if (c.kind === 'whale' && !c.gone) out.push({ x: c.cx, y: c.cy, r: (c.size || 180) * 0.55 + 70, ref: c }); });
+    return out;
+  }
+  return { register, staticNear, staticBlocked, dynamic, chunkStatic, invalidate() { cache.clear(); } };
+})();
+
+const DFDyn = (() => {
+  const HP = { fish: 10, manta: 16, turtle: 22, jelly: 6, whale: 60, eel: 12, angler: 10 };
+  const RAD = { fish: 55, manta: 42, turtle: 30, jelly: 26, whale: 110, eel: 30, angler: 28 };
+  const CR = { fish: 4, manta: 8, turtle: 7, jelly: 5, whale: 20, eel: 6, angler: 9 };
+  const NAMES = { fish: 'fish school', manta: 'manta ray', turtle: 'sea turtle', jelly: 'jellyfish', whale: 'giant whale', eel: 'reef eel', angler: 'anglerfish' };
+  const D = { fx: [], seenSonic: new WeakSet(), seenDis: new WeakSet(), collected: 0, knocked: 0 };
+  const listeners = [];
+  const emit = (type, data) => listeners.forEach(fn => { try { fn(type, data); } catch (e) {} });
+  const life = () => (typeof DFSeaLife !== 'undefined' && DFSeaLife.list) ? DFSeaLife.list().filter(c => !c.gone) : [];
+  const player = () => (typeof DFSim !== 'undefined' && DFSim.isDeployed()) ? DFSim.sim : null;
+  const radius = c => RAD[c.kind] || 30;
+  const label = c => NAMES[c.kind] || 'sea creature';
+
+  function prep(c) {
+    if (c.hp == null) { c.hp = c.maxHp = HP[c.kind] || 12; c.stunT = 0; c.fleeT = 0; c.fx0 = 0; c.fy0 = 0; c.ox = 0; c.oy = 0; c.pulled = false; }
+    return c;
+  }
+  function creatureAt(x, y, r) {
+    let best = null, bd = Infinity;
+    life().forEach(c => { if (typeof DFSeaLife.visible === 'function' && !DFSeaLife.visible(c)) return; const d = Math.hypot(c.cx - x, c.cy - y); if (d <= (r || 60) + radius(c) * 0.5 && d < bd) { bd = d; best = c; } });
+    return best;
+  }
+  function bubble(x, y, big) { D.fx.push({ x, y, t: 0, life: big ? 1.6 : 1.0, r: big ? 90 : 45 }); }
+
+  function damage(c, dmg, sx, sy, source) {
+    if (!c || c.gone) return false;
+    prep(c);
+    c.hp -= dmg;
+    const dx = c.cx - sx, dy = c.cy - sy, d = Math.hypot(dx, dy) || 1;
+    if (c.hp <= 0) {
+      c.gone = true; c.hp = 0; D.knocked++;
+      bubble(c.cx, c.cy, c.kind === 'whale');
+      DFSeaLife.markGone(c);
+      emit('creature_ko', { creature: c, label: label(c), source });
+      return true;
+    }
+    c.stunT = Math.max(c.stunT, 2.2);
+    c.fleeT = 5; c.fleeX = sx; c.fleeY = sy;
+    c.ox += dx / d * 40; c.oy += dy / d * 40;
+    bubble(c.cx, c.cy, false);
+    emit('creature_hit', { creature: c, label: label(c), source });
+    return false;
+  }
+  function startle(c, sx, sy, secs) { if (!c || c.gone) return; prep(c); c.fleeT = Math.max(c.fleeT, secs || 4); c.fleeX = sx; c.fleeY = sy; }
+
+  // Called by DFSeaLife.update for each awake creature: stun drift, flee, offsets, loose drift.
+  function creatureStep(c, dt) {
+    prep(c);
+    if (c.stunT > 0) { c.stunT -= dt; c.stunned = true; } else c.stunned = false;
+    if (c.fleeT > 0) {
+      c.fleeT -= dt;
+      if (!c.stunned && c.kind !== 'eel') {
+        const dx = c.cx - c.fleeX, dy = c.cy - c.fleeY, d = Math.hypot(dx, dy) || 1;
+        const sp = c.kind === 'whale' ? 30 : c.kind === 'turtle' ? 28 : 70;
+        c.cx += dx / d * sp * dt; c.cy += dy / d * sp * dt;
+        c.x += dx / d * sp * dt * 0.5; c.y += dy / d * sp * dt * 0.5;   // home drifts along so it keeps going
+      }
+    }
+    // loose drift from blasts / whirlpools settles back gently unless the creature was pulled away
+    const k = Math.max(0, 1 - 0.9 * dt);
+    c.ox *= k; c.oy *= k;
+    if (c.pulled) { c.x += 0; }
+    if (c.ox || c.oy) { c.cx += c.ox * dt; c.cy += c.oy * dt; if (c.kind !== 'eel') { c.x += c.ox * dt; c.y += c.oy * dt; } }
+    if (c.vx || c.vy) { c.cx += c.vx * dt; c.cy += c.vy * dt; if (c.kind !== 'eel') { c.x += c.vx * dt; c.y += c.vy * dt; } const dd = Math.max(0, 1 - 1.2 * dt); c.vx *= dd; c.vy *= dd; }
+  }
+
+  /* ---------------- whirlpools ---------------- */
+  function whirlpools() { return (typeof DFHazards !== 'undefined' && DFHazards.H) ? DFHazards.H.whirlpools : []; }
+  function pullLoose(o, dt, mass, setPos) {
+    const W = whirlpools();
+    for (const w of W) {
+      const d = Math.hypot(w.x - o.x, w.y - o.y);
+      if (d > w.outerR || d < 0.01) continue;
+      const ux = (w.x - o.x) / d, uy = (w.y - o.y) / d, tx = -uy * (w.spin || 1), ty = ux * (w.spin || 1);
+      const depth = 1 - Math.max(0, (d - w.eyeR) / Math.max(1, w.outerR - w.eyeR));
+      const s = (0.35 + 0.65 * depth) / (mass || 1);
+      setPos(o, (ux * 40 + tx * 52) * s * dt, (uy * 40 + ty * 52) * s * dt);
+      o.inWhirl = true;
+      if (d <= w.eyeR * 0.6) return w;
+    }
+    return null;
+  }
+  const mv = (o, dx, dy) => { o.x += dx; o.y += dy; };
+
+  function whirlStep(dt) {
+    const P = player(); if (!P) return;
+    // player mines, decoys
+    (P.mines || []).slice().forEach(m => { pullLoose(m, dt, 0.8, mv); });
+    (P.decoys || []).slice().forEach(m => { pullLoose(m, dt, 0.8, mv); });
+    // player torpedoes get bent off course
+    (P.torpedoes || []).forEach(tp => { pullLoose(tp, dt, 1.6, mv); });
+    if (typeof DFEnemies !== 'undefined' && DFEnemies.E) {
+      (DFEnemies.E.mines || []).forEach(m => pullLoose(m, dt, 0.8, mv));
+      (DFEnemies.E.torpedoes || []).forEach(tp => pullLoose(tp, dt, 1.6, mv));
+      (DFEnemies.E.decoys || []).forEach(m => pullLoose(m, dt, 0.8, mv));
+    }
+    // drifting mine-field mines: pulled along, and swallowed (popped) in the eye
+    if (typeof DFWorld !== 'undefined' && DFWorld.W && DFWorld.W.minefields) {
+      DFWorld.W.minefields.forEach(f => f.mines.forEach((m, mi) => {
+        if (m.gone) return;
+        const w = pullLoose(m, dt, 0.9, mv);
+        if (w) popFieldMine(f, mi, m);
+      }));
+    }
+    // sea creatures
+    life().forEach(c => {
+      if (c.asleep && !c.pulled) return;
+      prep(c);
+      const w = pullLoose(c, dt, c.kind === 'whale' ? 2.2 : 0.8, (o, dx, dy) => { o.cx += dx; o.cy += dy; if (o.kind !== 'eel') { o.x += dx; o.y += dy; } o.pulled = true; });
+      if (w && c.kind !== 'whale') { damage(c, 999, w.x, w.y, 'whirlpool'); }
+      else if (w) { damage(c, 6 * dt, w.x, w.y, 'whirlpool'); startle(c, w.x, w.y, 4); }
+    });
+  }
+  function popFieldMine(f, mi, m) {
+    m.gone = true;
+    if (typeof DFWorld !== 'undefined' && DFWorld.markMineGone) DFWorld.markMineGone(f, mi);
+    if (typeof DFEnemies !== 'undefined' && DFEnemies.E) DFEnemies.E.fx.push({ kind: 'boom', x: m.x, y: m.y, t: 0, r: 70, color: '#ffd27a' });
+    blastCreatures(m.x, m.y, 110, 20, 'mine');
+    emit('mine_pop', { x: m.x, y: m.y });
+  }
+
+  /* ---------------- weapons vs sea creatures ---------------- */
+  function blastCreatures(x, y, r, dmg, source) {
+    let n = 0;
+    life().forEach(c => { const d = Math.hypot(c.cx - x, c.cy - y); if (d <= r + radius(c)) { damage(c, dmg * (1 - 0.5 * Math.min(1, d / (r + radius(c)))), x, y, source); n++; } else if (d < r * 3) startle(c, x, y, 4); });
+    return n;
+  }
+  const hpOf = new WeakMap();
+  function torpStep() {
+    const P = player(); if (!P) return;
+    const lists = [[P.torpedoes || [], false]];
+    if (typeof DFEnemies !== 'undefined' && DFEnemies.E) lists.push([DFEnemies.E.torpedoes || [], true]);
+    lists.forEach(([arr, enemy]) => {
+      for (let i = arr.length - 1; i >= 0; i--) {
+        const tp = arr[i];
+        // lock-on: steer toward the locked creature / enemy
+        if (!enemy && tp.lock) {
+          const L = tp.lock;
+          const gone = L.gone || (L.alive === false) || (L.cx == null && !isFinite(L.x));
+          if (gone) tp.lock = null;
+          else {
+            const lx = L.cx != null && L.kind && RAD[L.kind] ? L.cx : L.x, ly = L.cx != null && L.kind && RAD[L.kind] ? L.cy : L.y;
+            const want = Math.atan2(lx - tp.x, -(ly - tp.y)) * 180 / Math.PI;
+            const diff = ((want - tp.heading + 540) % 360) - 180;
+            const mx = 5.0;   // deg per frame-ish; scaled below
+            tp.heading = (tp.heading + Math.max(-mx * (tp._dt || 1) * 60 / 2, Math.min(mx * (tp._dt || 1) * 30, diff)) + 360) % 360;
+          }
+        }
+        let hit = null;
+        const L = life();
+        for (let j = 0; j < L.length; j++) { const c = L[j]; if (Math.hypot(c.cx - tp.x, c.cy - tp.y) < radius(c) * 0.8 + 10) { hit = c; break; } }
+        if (hit) {
+          damage(hit, tp.damage || 20, tp.x, tp.y, 'torpedo');
+          blastCreatures(tp.x, tp.y, 70, (tp.damage || 20) * 0.4, 'torpedo blast');
+          if (typeof DFEnemies !== 'undefined' && DFEnemies.E) DFEnemies.E.fx.push({ kind: 'boom', x: tp.x, y: tp.y, t: 0, r: 50, color: '#ffd27a' });
+          arr.splice(i, 1);
+        }
+      }
+    });
+  }
+  // floating mines (player + Atlantis) detonate on creatures too; field mines likewise
+  function mineStep() {
+    const P = player(); if (!P) return;
+    // v0.18 perf: snapshot creatures once, compare squared distances with cheap bounding boxes
+    const LC = life(), LX = LC.map(c => c.cx), LY = LC.map(c => c.cy), LR = LC.map(c => radius(c) * 0.8);
+    const check = (m, r) => { for (let k = 0; k < LC.length; k++) { const dx = LX[k] - m.x, dy = LY[k] - m.y, rr = LR[k] + r; if (dx > rr || dx < -rr || dy > rr || dy < -rr) continue; if (dx * dx + dy * dy < rr * rr) return LC[k]; } return undefined; };
+    for (let i = (P.mines || []).length - 1; i >= 0; i--) {
+      const m = P.mines[i]; if (m.age < 1.5) continue;
+      const c = check(m, 22); if (!c) continue;
+      P.mines.splice(i, 1);
+      if (typeof DFEnemies !== 'undefined' && DFEnemies.E) DFEnemies.E.fx.push({ kind: 'boom', x: m.x, y: m.y, t: 0, r: 70, color: '#ffd27a' });
+      blastCreatures(m.x, m.y, 110, 26, 'mine');
+    }
+    if (typeof DFEnemies !== 'undefined' && DFEnemies.E) {
+      const EM = DFEnemies.E.mines || [];
+      for (let i = EM.length - 1; i >= 0; i--) {
+        const m = EM[i]; const c = check(m, 22); if (!c) continue;
+        EM.splice(i, 1);
+        DFEnemies.E.fx.push({ kind: 'boom', x: m.x, y: m.y, t: 0, r: 70, color: '#ffd27a' });
+        blastCreatures(m.x, m.y, 110, 26, 'mine');
+      }
+    }
+    if (typeof DFWorld !== 'undefined' && DFWorld.W && DFWorld.W.minefields) {
+      DFWorld.W.minefields.forEach(f => f.mines.forEach((m, mi) => {
+        if (m.gone) return;
+        const c = check(m, 22); if (!c) return;
+        popFieldMine(f, mi, m);
+      }));
+    }
+  }
+  function sonicStep() {
+    const P = player(); if (!P) return;
+    (P.sonicWaves || []).forEach(w => {
+      if (D.seenSonic.has(w)) return;
+      D.seenSonic.add(w);
+      const half = (w.arcDeg || 60) / 2;
+      life().forEach(c => {
+        const dx = c.cx - P.x, dy = c.cy - P.y, d = Math.hypot(dx, dy);
+        if (d > (w.range || 400) * 1.2) return;
+        let b = Math.atan2(dx, -dy) * 180 / Math.PI; if (b < 0) b += 360;
+        if (d > 1 && Math.abs(((b - P.heading + 540) % 360) - 180) > half + 10) return;
+        prep(c);
+        const f = 160 * (1 - 0.5 * d / ((w.range || 400) * 1.2)) / (c.kind === 'whale' ? 2.5 : 1);
+        c.vx = (c.vx || 0) + dx / (d || 1) * f; c.vy = (c.vy || 0) + dy / (d || 1) * f;
+        damage(c, 7, P.x, P.y, 'sonic blast');
+      });
+    });
+  }
+  function dischargeStep() {
+    if (typeof DFHazards === 'undefined' || !DFHazards.H) return;
+    (DFHazards.H.discharges || []).forEach(dsc => {
+      if (D.seenDis.has(dsc)) return;
+      D.seenDis.add(dsc);
+      life().forEach(c => { if (Math.hypot(c.cx - dsc.x, c.cy - dsc.y) <= (dsc.r || 260) + radius(c)) { damage(c, 9, dsc.x, dsc.y, 'static discharge'); prep(c); c.stunT = Math.max(c.stunT, 3.5); } });
+    });
+  }
+
+  /* ---------------- harpoon collection ---------------- */
+  function harpoonStep() {
+    const P = player(); if (!P || !P.harpoon) return;
+    const hp = P.harpoon;
+    if (hp.kind !== 'creature' || !hp.ref) return;
+    const c = hp.ref;
+    if (c.gone || life().indexOf(c) < 0) { if (DFSim.releaseHarpoon) DFSim.releaseHarpoon(); return; }
+    hp.tx = c.cx; hp.ty = c.cy;
+    if (hp.state === 'flying' && Math.hypot(hp.x - c.cx, hp.y - c.cy) < radius(c) + 12) { hp.state = 'latched'; hp.x = c.cx; hp.y = c.cy; }
+    if (hp.state !== 'latched') return;
+    if (hp.mode === 'pull') {
+      const dx = P.x - c.cx, dy = P.y - c.cy, d = Math.hypot(dx, dy);
+      if (d > 60) { const mv2 = Math.min(d - 60, (c.kind === 'whale' ? 45 : 110) * 1); c.cx += dx / d * mv2 * (1 / 60) * 4; c.cy += dy / d * mv2 * (1 / 60) * 4; if (c.kind !== 'eel') { c.x = c.cx; c.y = c.cy; } }
+      if (d <= 80 + radius(c) * 0.3) collect(c);
+    }
+  }
+  function collect(c) {
+    if (c.gone) return 0;
+    c.gone = true; c.collected = true; D.collected++;
+    DFSeaLife.markGone(c);
+    const cr = CR[c.kind] || 5;
+    if (typeof DFResources !== 'undefined' && DFResources.addCredits) DFResources.addCredits(cr);
+    if (DFSim.releaseHarpoon) DFSim.releaseHarpoon();
+    bubble(c.cx, c.cy, false);
+    emit('specimen_collected', { creature: c, label: label(c), credits: cr });
+    return cr;
+  }
+
+  /* ---------------- whale steering dodge (moving obstacle) ---------------- */
+  function dodge(x, y, to) {
+    if (!to) return to;
+    const wh = DFObstacles.dynamic(); if (!wh.length) return to;
+    let tx = to.x - x, ty = to.y - y; const td = Math.hypot(tx, ty); if (td < 1) return to;
+    tx /= td; ty /= td;
+    for (const w of wh) {
+      const dx = w.x - x, dy = w.y - y, d = Math.hypot(dx, dy);
+      if (d > w.r + 420 || d < 1) continue;
+      const ahead = dx * tx + dy * ty;
+      if (ahead <= 0 && d > w.r) continue;
+      const lat = dx * -ty + dy * tx;          // side of the whale relative to course
+      if (Math.abs(lat) > w.r && d > w.r) continue;
+      const side = lat >= 0 ? -1 : 1;
+      const push = Math.min(1, (w.r + 420 - d) / 420) * (w.r + 60);
+      return { x: to.x + (-ty) * side * push * 1.2 + (w.x - x) * 0 , y: to.y + tx * side * push * 1.2, dodge: true };
+    }
+    return to;
+  }
+
+  function update(dt) {
+    const P = player(); if (!P) return;
+    (P.torpedoes || []).forEach(tp => { tp._dt = dt; });
+    torpStep();
+    mineStep();
+    sonicStep();
+    dischargeStep();
+    whirlStep(dt);
+    harpoonStep();
+    for (let i = D.fx.length - 1; i >= 0; i--) { D.fx[i].t += dt; if (D.fx[i].t > D.fx[i].life) D.fx.splice(i, 1); }
+  }
+
+  function draw(ctx, V) {
+    if (!D.fx.length) return;
+    const d = V.dpr || 1, s = V.scale, o = V.worldToScreen(0, 0);
+    ctx.save(); ctx.setTransform(d * s, 0, 0, d * s, d * o.x, d * o.y);
+    D.fx.forEach(b => {
+      const u = b.t / b.life;
+      for (let k = 0; k < 9; k++) {
+        const a = k * 0.7 + b.x * 0.01, rr = b.r * (0.2 + u * 0.9) * (0.5 + (k % 3) * 0.25);
+        ctx.beginPath(); ctx.arc(b.x + Math.cos(a) * rr, b.y + Math.sin(a) * rr - u * 30, 3 + (k % 3) * 2 + u * 4, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(210,245,255,' + (0.8 * (1 - u)).toFixed(3) + ')'; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+    });
+    ctx.restore();
+  }
+
+  const logs = [];
+  listeners.push((type, d) => { if (type === 'creature_ko') logs.push([(d.label[0].toUpperCase() + d.label.slice(1)) + ' knocked out by ' + d.source + ' — drifts off in a burst of bubbles', false]);
+    else if (type === 'specimen_collected') logs.push(['Specimen collected: ' + d.label + ' (+' + d.credits + ' CR)', false]); });
+  function drainLogs() { if (typeof DFBridge === 'undefined' || !DFBridge.log) { logs.length = 0; return; } logs.splice(0).forEach(l => DFBridge.log(l[0], l[1])); }
+  return { drainLogs, D, HP, RAD, CR, update, draw, creatureAt, creatureStep, damage, collect, blastCreatures, dodge, radius, label, prep,
+    on(fn) { listeners.push(fn); } };
 })();
 
 /* ==== engine/viewport.js ==== */
@@ -7665,7 +8081,10 @@ const DFView = (() => {
   function drawChunkTerrain() {
     ctx.fillStyle = '#030b12'; ctx.fillRect(0, 0, W, H);
     const tl = screenToWorld(0, 0), br = screenToWorld(W, H), C = DFWorld.CHUNK;
+    if (![tl.x, tl.y, br.x, br.y, scale()].every(Number.isFinite) || !(scale() > 0)) return;   // v0.18 guard: bad camera -> keep last good view
     const i0 = Math.floor(tl.x / C), i1 = Math.floor(br.x / C), j0 = Math.floor(tl.y / C), j1 = Math.floor(br.y / C);
+    const visibleKeys = new Set();
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) visibleKeys.add(i + ',' + j);
     const s = scale();
     let baked = 0;
     ctx.save(); ctx.imageSmoothingEnabled = true;
@@ -7680,7 +8099,12 @@ const DFView = (() => {
       ctx.drawImage(cc.cv, p.x, p.y, cc.span * s, cc.span * s);
     }
     ctx.restore();
-    if (chunkCanvases.size > 80) { for (const k of chunkCanvases.keys()) { chunkCanvases.delete(k); if (chunkCanvases.size <= 60) break; } }
+    // v0.18 fix: never evict a chunk canvas that is on screen. The old insertion-order eviction could drop
+    // visible chunks once the cache passed 80 entries (exploring outward), and with only 2 bakes per frame the
+    // screen showed the dark #030b12 backdrop for several frames.
+    if (chunkCanvases.size > 80) {
+      for (const k of chunkCanvases.keys()) { if (visibleKeys.has(k)) continue; chunkCanvases.delete(k); if (chunkCanvases.size <= 60) break; }
+    }
   }
   function drawSeabedCache() {
     if (seabedMap && seabedMap.unbounded && typeof DFWorld !== 'undefined' && DFWorld.W.map) { drawChunkTerrain(); return; }
@@ -8700,6 +9124,8 @@ const DFView = (() => {
     const tl = screenToWorld(0, 0), br = screenToWorld(W, H);
     const i0 = Math.floor(tl.x / C) - 1, j0 = Math.floor(tl.y / C) - 1;
     const cols = Math.ceil((br.x - tl.x) / C) + 3, rows = Math.ceil((br.y - tl.y) / C) + 3;
+    // v0.18 guard: never build / draw a fog mask from non-finite or degenerate view coordinates
+    if (![i0, j0, cols, rows].every(Number.isFinite) || cols < 1 || rows < 1 || cols > 512 || rows > 512) return;
     const key = [i0, j0, cols, rows, DFFog.F.version, DFFog.F.seed].join(',');
     if (!fogMask) fogMask = document.createElement('canvas');
     if (key !== fogMaskKey) {
@@ -8730,6 +9156,7 @@ const DFView = (() => {
     ctx.restore();
   }
 
+  const lastGoodPan = { x: 0, y: 0, z: 1 };
   function renderFrame(t) {
     if (!ctx || !W || !H) return;
     framesPainted++;
@@ -8737,7 +9164,12 @@ const DFView = (() => {
     // v0.14: re-bake the seabed when the generated ocean streams new chunks in / out
     if (typeof DFWorld !== 'undefined' && DFWorld.W.map && DFWorld.W.loadVersion !== seabedVersion && !(seabedMap && seabedMap.unbounded)) { seabedVersion = DFWorld.W.loadVersion; buildSeabedCache(); }
     if (typeof DFWorld !== 'undefined' && DFWorld.W.map && DFWorld.W.map.unbounded) seabedMap = DFWorld.W.map;
+    // v0.18 guard: a NaN camera would blank the canvas; fall back to the last finite pan / zoom
+    if (!Number.isFinite(panX) || !Number.isFinite(panY)) { panX = Number.isFinite(lastGoodPan.x) ? lastGoodPan.x : 0; panY = Number.isFinite(lastGoodPan.y) ? lastGoodPan.y : 0; }
+    else { lastGoodPan.x = panX; lastGoodPan.y = panY; }
+    if (!Number.isFinite(zoom) || zoom <= 0) zoom = Number.isFinite(lastGoodPan.z) && lastGoodPan.z > 0 ? lastGoodPan.z : 1; else lastGoodPan.z = zoom;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';   // v0.18 guard: no state leak between frames
     drawSeabedCache();
     drawKelp(t);
     drawWorldExtras(t);
@@ -8761,6 +9193,7 @@ const DFView = (() => {
       drawVessel(t);   // own sub always visible above the fog
       if (typeof DFSeaLife !== 'undefined') DFSeaLife.drawGlow(ctx, t, viewApi());   // v0.16 anglerfish lures glow through the fog
     }
+    if (typeof DFDyn !== 'undefined' && DFDyn.draw) DFDyn.draw(ctx, viewApi());   // v0.18 bubble bursts
     if (typeof DFHud !== 'undefined' && DFHud.drawOverlay) DFHud.drawOverlay(ctx, t, viewApi());
     if (typeof DFSim !== 'undefined' && DFSim.isDeployed()) drawV011Fx(t);
     lastT = t;
@@ -9683,7 +10116,7 @@ const DFDrydock = (() => {
 /* =====================================================================
    DEPTH FINDER — OUTER-EDGE BRIDGE CONSOLE STATE & CONTROLS
    ===================================================================== */
-const GAME_VER = 'v0.17';
+const GAME_VER = 'v0.18';
 
 const DFBridge = (() => {
   const $ = id => document.getElementById(id);
@@ -10065,11 +10498,13 @@ const DFBridge = (() => {
       if (typeof DFWorld !== 'undefined') DFWorld.update(dt);
       if (typeof DFFog !== 'undefined') DFFog.update(dt);
       if (typeof DFSeaLife !== 'undefined') { DFSeaLife.update(dt, DFSim.sim); DFSeaLife.drainEvents().forEach(ev => { if (ev.type === 'jelly_zap') { DFAudio.zap(); log('Brushed a jellyfish - mild static zap' + (ev.shielded ? ' (absorbed by shields)' : ' - hull -1')); } else if (ev.type === 'whale_call') DFAudio.whaleCall(); }); }   // v0.16 sea life
-      if (DFAudio.setEngine) DFAudio.setEngine(DFSim.sim.speed, true);          // v0.15 fog of war      // v0.14 chunk streaming, patrols, mine fields
+      if (DFAudio.setEngine) DFAudio.setEngine(DFSim.sim.speed, true, DFSim.sim.stats && DFSim.sim.stats.topSpeed ? Math.abs(DFSim.sim.throttleKts) / DFSim.sim.stats.topSpeed : undefined);   // v0.18 throttle-scaled drone          // v0.15 fog of war      // v0.14 chunk streaming, patrols, mine fields
       if (typeof DFHazards !== 'undefined') DFHazards.before(dt);   // v0.10 snapshot for hazard drag
       DFSim.update(dt);
       if (typeof DFEnemies !== 'undefined') DFEnemies.update(dt);   // v0.06 Atlantis fleet
       if (typeof DFHazards !== 'undefined') DFHazards.after(dt);    // v0.10 kelp, whirlpools, giant squids (both sides)
+      if (typeof DFDyn !== 'undefined') DFDyn.update(dt);
+      if (typeof DFDyn !== 'undefined') DFDyn.drainLogs && DFDyn.drainLogs();           // v0.18 whirlpools / weapons act on mines, torpedoes, sea creatures
       if (typeof DFHud !== 'undefined') DFHud.frame(dt);            // v0.07 follow course, derricks, HUD (throttled)
       const S = DFSim.sim;
       state.heading = S.heading;
@@ -11093,6 +11528,11 @@ const DFHud = (() => {
       const n = DFResources.nodeAt(p.x, p.y, Math.max(hitR, 110));
       if (n) { lockFollow('node', n, nodeLabel(n)); return { consumed: true }; }
     }
+    // v0.18: sea creatures are selectable targets (torpedo lock / harpoon collection)
+    if (typeof DFDyn !== 'undefined') {
+      const c = DFDyn.creatureAt(p.x, p.y, hitR);
+      if (c) { lockFollow('creature', c, DFDyn.label(c)); return { consumed: true }; }
+    }
     clearFollow();
     return null;   // open water: default waypoint at the CURRENT throttle slider setting
   }
@@ -11113,16 +11553,19 @@ const DFHud = (() => {
     (S.decoys || []).forEach(m => consider(m, Math.max(hitR * 0.6, 30), 'decoy', 'decoy buoy'));
     if (DFSim.raiderAt) { const r = DFSim.raiderAt(p.x, p.y, Math.max(hitR * 0.8, 45)); if (r) consider(r, Infinity, 'raider', 'raider mini-sub'); }
     if (typeof DFHazards !== 'undefined' && DFHazards.H && DFHazards.H.squids) DFHazards.H.squids.forEach(q => { if (q.state !== 'gone') consider(q, Math.max(hitR, 70), 'creature', 'sea creature'); });
+    if (typeof DFSeaLife !== 'undefined' && DFSeaLife.list) DFSeaLife.list().forEach(c => { if (!c.gone && DFSeaLife.visible(c)) consider({ x: c.cx, y: c.cy, c }, Math.max(hitR, 40), 'sealife', 'sea creature'); });
     if (S.map) S.map.rocks.forEach(rk => rk.lobes.forEach(l => consider({ x: rk.x + l.dx, y: rk.y + l.dy }, Math.max(l.rx, l.ry), 'anchor', rk.name)));
     return best;
   }
   function harpoonAim() {
     if (follow && follow.ref && isFinite(follow.ref.x)) {
       if (follow.kind === 'enemy' && !follow.ref.alive) { /* fall through */ }
+      else if (follow.kind === 'creature') { if (!follow.ref.gone) return { x: follow.ref.cx, y: follow.ref.cy, kind: 'creature', ref: follow.ref, label: follow.label, source: 'selected' }; }
       else return { x: follow.ref.x, y: follow.ref.y, kind: follow.kind === 'enemy' ? 'enemy' : 'anchor', ref: follow.kind === 'enemy' ? follow.ref : null, label: follow.label, source: 'selected' };
     }
     if (lastTap) {
       const ob = lastTap.obj;
+      if (ob && ob.kind === 'sealife' && ob.ref && ob.ref.c && !ob.ref.c.gone) return { x: ob.ref.c.cx, y: ob.ref.c.cy, kind: 'creature', ref: ob.ref.c, label: ob.label, source: 'tapped object' };
       if (ob && ob.ref && isFinite(ob.ref.x) && !(ob.kind === 'enemy' && !ob.ref.alive)) return { x: ob.ref.x, y: ob.ref.y, kind: ob.kind, ref: ob.kind === 'anchor' ? null : ob.ref, label: ob.label, source: 'tapped object' };
       return { x: lastTap.x, y: lastTap.y, kind: 'anchor', ref: null, label: 'tapped point', source: 'tapped point' };
     }
@@ -11193,6 +11636,7 @@ const DFHud = (() => {
     if (!follow) return null;
     const r = follow.ref;
     if (follow.kind === 'enemy' && (!r.alive)) return null;
+    if (follow.kind === 'creature') return r.gone ? null : { x: r.cx, y: r.cy };
     return { x: r.x, y: r.y };
   }
   function updateFollowTarget() {
