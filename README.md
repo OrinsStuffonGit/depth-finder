@@ -1,0 +1,57 @@
+# Depth Finder
+
+![Depth Finder banner](screenshots/banner.png)
+
+## **[▶ Play Depth Finder in Your Browser](https://orinsstuffongit.github.io/depth-finder/)**
+
+**Depth Finder** is a futuristic, top-down tactical submarine-vs-submarine combat game set in the deep ocean, inspired by classic starship-tactics games. Design your own sub in the modular Drydock, then dive into an endless, seeded ocean to explore, harvest resources, and take on the Atlantis fleet. Current release: **v0.15 (Beta)**. It runs directly in a desktop or mobile web browser, with nothing to download or install.
+
+> **Beta:** Depth Finder is an early public beta and is still being polished. Found a bug or have an idea? Please share it on [GitHub Issues](https://github.com/OrinsStuffonGit/depth-finder/issues). Feedback is welcome!
+
+## Features
+
+- **Modular Drydock sub builder:** 10 fuselage shapes, 3 tiers of each system, a reactor power budget, and slap-on windows and fittings.
+- **Deep tactical combat:** torpedoes, directional shields that dissipate over time, swappable hull armor, the Sonic Shock Cannon, the Tether Harpoon with EMP, the Raider Mini-Sub with raiding party, Acoustic Decoys, floating mines, Repair Divers, evasive maneuvers, and a stealth cloak.
+- **Atlantis fleet:** 8 bio-inspired Atlantis enemy classes, from the fast Stingray recon sub to the Leviathan flagship.
+- **Endless exploration:** a seeded, streamed ocean map with fog of war. Your sub's sensors light the water nearby, and active sonar pings reveal terrain and hidden sites.
+- **Contestable resources:** oil, uranium, and heavy-water sites and derricks that earn Credits, which Atlantis subs may try to take or destroy.
+- **Neutral hazards:** giant squids, whirlpools, kelp beds, reefs, and more across a rich ocean floor.
+- **Phone-friendly controls:** chunky, finger-friendly HUD buttons designed to fit on screen.
+
+## Controls
+
+| Action | Desktop | Phone / Touch |
+| --- | --- | --- |
+| Steer | Click the ocean to set a waypoint (right-click to clear) | Tap the ocean to set a waypoint |
+| Pan / zoom | Shift-drag or middle-drag to pan, mouse wheel to zoom | Drag to pan, pinch to zoom |
+| Speed | Speed slider on the right edge (STOP to FLK) | Drag the speed slider |
+| Reverse | **REV** button or the **R** key | **REV** button |
+| Fire / use systems | Tap the HUD buttons (TORP, SONIC, HARPOON, RAIDER, MINE, SONAR, and more) | Tap the HUD buttons |
+| More options | Hold a HUD button to open its drawer | Hold a HUD button to open its drawer |
+| Drydock | **B** key or the Drydock button | Drydock button |
+
+## Screenshots
+
+**Drydock submarine builder** (the opening screen)
+
+![Drydock submarine builder](screenshots/drydock.png)
+
+**Bridge view with the tactical HUD**
+
+![Bridge view with HUD](screenshots/bridge.png)
+
+**Encounter with the Atlantis fleet**
+
+![Atlantis encounter](screenshots/atlantis_encounter.png)
+
+**Fog of war while exploring the deep ocean**
+
+![Fog of war](screenshots/fog_of_war.png)
+
+## License & Ownership
+
+**Depth Finder** (including all source code, game design, artwork, and assets) is © 2026 **Orin Wells** ([OrinsStuffonGit](https://github.com/OrinsStuffonGit)). All rights reserved.
+
+You are welcome to **play Depth Finder for free** for personal, noncommercial use. You may **not** copy, redistribute, rehost, modify for distribution, or use the code or artwork commercially without prior written permission. See the [LICENSE](./LICENSE) file for full terms.
+
+Depth Finder is an original game. It is not affiliated with, endorsed by, or sponsored by any other game or its publisher.
