@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   =====================================================================
-  DEPTH FINDER v0.15 — a top-down tactical submarine combat game
+  DEPTH FINDER v0.17 — a top-down tactical submarine combat game
   © 2026 Orin Wells. All rights reserved.
   Depth Finder is free to play for personal, noncommercial use only.
   You may not sell, sublicense, or commercially exploit this game or its
@@ -15,7 +15,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="author" content="Orin Wells">
 <meta name="copyright" content="© 2026 Orin Wells — Free to play for personal, noncommercial use only. All rights reserved.">
-<title>Depth Finder v0.15</title>
+<title>Depth Finder v0.17</title>
 <style>
 /* ==== styles/bridge.css ==== */
 /* =====================================================================
@@ -382,8 +382,13 @@ input,textarea{-webkit-user-select:text;user-select:text}
 #bridge.hud-v7{display:block}
 #bridge.hud-v7 > #topbar,
 #bridge.hud-v7 > #dock,
-#bridge.hud-v7 > #drawerLayer,
-#bridge.hud-v7 > #footer{display:none !important}
+#bridge.hud-v7 > #drawerLayer{display:none !important}
+/* v0.16: copyright line stays visible as a tiny, unobtrusive strip at the very bottom edge (never catches taps) */
+/* v0.17: this rule applies to the footer ONLY. In v0.16 it was attached to the selector list above, which
+   un-hid the legacy bars and painted #drawerLayer (absolute, inset 0) with a 45% dark backdrop over the whole ocean. */
+#bridge.hud-v7 > #footer{display:block !important;position:absolute;left:0;right:0;bottom:0;z-index:7;
+  padding:0 4px calc(1px + env(safe-area-inset-bottom, 0px));text-align:center;font-size:8px;line-height:10px;
+  color:rgba(170,200,215,.55);background:rgba(2,6,10,.45);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bridge.hud-v7 > #field{position:absolute;inset:0;margin:0;border:0;border-radius:0}
 #fieldHint{display:none}
 #hud7{position:absolute;inset:0;pointer-events:none;z-index:5;font-family:var(--mono)}
@@ -812,7 +817,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
   <!-- ================= COMPACT TOP HUD STRIP ================= -->
   <header id="topbar">
     <div class="hud-title">
-      <span class="brand">DEPTH FINDER</span><span class="ver">v0.15</span>
+      <span class="brand">DEPTH FINDER</span><span class="ver">v0.17</span>
       <span class="vessel" id="vesselName">NO VESSEL</span>
     </div>
     <button class="power-pill idle" id="powerHud" data-open="power" aria-controls="drawer-power" aria-expanded="false" title="Reactor output vs. active power draw — tap for POWER options">
@@ -1138,7 +1143,7 @@ function getFaction(id) { return DF_FACTIONS[id] || null; }
    DEPTH FINDER v0.06 — ATLANTIS ENEMY SUBMARINE CLASSES
    ---------------------------------------------------------------------
    Eight bio-inspired Atlantis hulls shaped like sea predators. Classic
-   Starfleet Command tradeoffs: bigger hulls carry more reactor power,
+   Fleet design tradeoffs: bigger hulls carry more reactor power,
    stronger 4-arc shields, heavier hull armor and more/heavier weapons,
    but are slower and turn wider; small hulls are fast and nimble with
    light arms.
@@ -1276,7 +1281,7 @@ if (typeof registerFaction === 'function' && typeof DF_FACTIONS !== 'undefined' 
    component is plain data; the Drydock builder, the power model and the
    live ocean simulation all read their numbers from here.
 
-   Power is measured in megawatts (MW), Starfleet Command style:
+   Power is measured in megawatts (MW), reactor allocation rules:
      power plant output  vs.  draw from propulsion + shields + stealth
                               + sonar + torpedo readiness (+ bursts)
    ===================================================================== */
@@ -2285,7 +2290,7 @@ const DF_HABITAT_TYPES = ['squid_lair', 'eel_crevice', 'jelly_drift', 'ambush_po
 
 /* ==== data/resources.js ==== */
 /* =====================================================================
-   DEPTH FINDER v0.10 — RESOURCE NODE REGISTRY (old-school Warcraft style)
+   DEPTH FINDER v0.10 — RESOURCE NODE REGISTRY (claim-and-harvest sites)
    Three contestable underwater resource types that submarines construct
    harvesters on and extract for Credits (CR):
      Oil Seep          -> Oil Derrick           8 s build,  +12 CR/s, 1,200 CR
@@ -2502,7 +2507,35 @@ const DFWorld = (() => {
       for (let f = 0; f < 8; f++) { const a = rr(0, TAU), d = Math.sqrt(rnd()) * kb.r * 0.6; fronds.push({ ox: Math.cos(a) * d, oy: Math.sin(a) * d, angle: -Math.PI / 2 + rr(-1.1, 1.1), length: rr(90, 230), width: rr(7, 14), phase: rr(0, TAU), hue: KELP_HUES[Math.floor(rnd() * 4)], leaves: 3 + Math.floor(rnd() * 4) }); }
       return fronds.map(f => ({ x: Math.round(kb.x + f.ox), y: Math.round(kb.y + f.oy), fronds: [f], sway: rr(0.8, 1.3) }));
     }).flat();
+    // v0.16 ambient sea life: its own seeded stream, so every earlier object keeps its v0.15 position
+    ch.sealife = genSeaLife(seed, cx, cy, ch);
     return ch;
+  }
+  /* v0.16 ambient / neutral sea creatures, placed deterministically per chunk.
+     kind: fish (school), manta, turtle, jelly (drift), whale (gentle giant passing by), eel (reef nook), angler (glows in the dark) */
+  function genSeaLife(seed, cx, cy, ch) {
+    const rnd = dfSeededRandom(hash3((seed ^ 0x5EA11FE) >>> 0, cx, cy));
+    const rr = (a, b) => a + rnd() * (b - a);
+    const x0 = cx * CHUNK, y0 = cy * CHUNK, out = [];
+    const k0 = key(cx, cy);
+    const open = (x, y, m) => Math.hypot(x, y) > 300 && !ch.rocks.some(rk => Math.hypot(rk.x - x, rk.y - y) < rk.extent + (m || 40));
+    const spot = (m) => { for (let t = 0; t < 10; t++) { const x = rr(x0 + 120, x0 + CHUNK - 120), y = rr(y0 + 120, y0 + CHUNK - 120); if (open(x, y, m)) return { x: Math.round(x), y: Math.round(y) }; } return null; };
+    let n = 0;
+    const add = (kind, p, extra) => { if (p) out.push(Object.assign({ id: k0 + ':life:' + (n++), kind, x: p.x, y: p.y, phase: rr(0, TAU), seed: Math.floor(rnd() * 1e6) }, extra || {})); };
+    const schools = 1 + Math.floor(rnd() * 3);
+    for (let i = 0; i < schools; i++) add('fish', spot(60), { count: 9 + Math.floor(rnd() * 8), hue: Math.floor(rnd() * 3), roam: rr(120, 260) });
+    if (rnd() < 0.55) add('manta', spot(120), { roam: rr(220, 420), size: rr(26, 38) });
+    const turtles = rnd() < 0.6 ? 1 + Math.floor(rnd() * 2) : 0;
+    for (let i = 0; i < turtles; i++) add('turtle', spot(80), { roam: rr(100, 220), size: rr(16, 24) });
+    if (rnd() < 0.45) {
+      const p = spot(100);
+      if (p) { const cnt = 4 + Math.floor(rnd() * 5), drift = rr(0, TAU); for (let j = 0; j < cnt; j++) { const a = rr(0, TAU), d = Math.sqrt(rnd()) * 150; add('jelly', { x: Math.round(p.x + Math.cos(a) * d), y: Math.round(p.y + Math.sin(a) * d) }, { drift, size: rr(12, 22), hue: Math.floor(rnd() * 3) }); } }
+    }
+    if (rnd() < 0.22) add('whale', { x: Math.round(rr(x0 + 300, x0 + CHUNK - 300)), y: Math.round(rr(y0 + 300, y0 + CHUNK - 300)) }, { dir: rr(0, TAU), span: rr(900, 1400), size: rr(150, 210) });
+    ch.rocks.forEach(rk => rk.pockets.forEach(pk => { if (rnd() < 0.4) add('eel', { x: Math.round(pk.x), y: Math.round(pk.y) }, { size: rr(26, 40), rot: rr(0, TAU) }); }));
+    const anglers = Math.floor(rnd() * 3);
+    for (let i = 0; i < anglers; i++) add('angler', spot(60), { size: rr(18, 28) });
+    return out;
   }
   function countIn(ch, id) {
     return ({ kelp: ch.kelp.length, squid: ch.squids.length, whirlpool: ch.whirlpools.length, minefield: ch.minefields.length, wreck: ch.wrecks.length, patrol: ch.patrols.length,
@@ -2697,7 +2730,7 @@ const DFWorld = (() => {
   function chunkData(cx, cy) { if (dataSeed !== W.seed) { dataCache.clear(); dataSeed = W.seed; } const k = cx + ',' + cy; let c = W.chunks.get(k) || dataCache.get(k); if (!c) { c = genChunk(W.seed, cx, cy); dataCache.set(k, c); if (dataCache.size > 400) dataCache.delete(dataCache.keys().next().value); } return c; }
   function chunkAt(cx, cy) { return genChunk(W.seed, cx, cy); }
 
-  return { W, CHUNK, LOAD_R, KEEP_R, newGame, update, genChunk, chunkAt, ensureLoaded, hash3, cidx, key, OBJECTS: DF_WORLD_OBJECTS,
+  return { W, CHUNK, LOAD_R, KEEP_R, newGame, genSeaLife, update, genChunk, chunkAt, ensureLoaded, hash3, cidx, key, OBJECTS: DF_WORLD_OBJECTS,
     get seed() { return W.seed; }, chunkData, loaded: () => W.chunks.size, diffs: () => W.diffs };
 })();
 
@@ -3135,33 +3168,67 @@ const DFFog = (() => {
 /* ==== engine/audio.js ==== */
 /* =====================================================================
    DEPTH FINDER — BRIDGE AUDIO (Web Audio, fully synthesized, no files)
-   Soft sine/triangle tones + filtered noise only. No sawtooth/square buzz.
+   v0.16: beefier mix. Layered sounds (low-end thump + filtered noise +
+   body tone), a shared underwater reverb (generated impulse) and echo,
+   and a master compressor so louder levels never clip.
    ===================================================================== */
 const DFAudio = (() => {
-  let ctx = null, master = null, muted = false;
+  let ctx = null, master = null, comp = null, muted = false;
+  let reverbIn = null, noiseBuf = null, amb = null;
+  const MASTER = 0.85;
 
   function ensure() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return ctx; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
+    // master -> compressor (glue + safety limiter) -> speakers
     master = ctx.createGain();
-    master.gain.value = muted ? 0 : 0.6;
-    master.connect(ctx.destination);
+    master.gain.value = muted ? 0 : MASTER;
+    comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 6;
+    comp.attack.value = 0.003; comp.release.value = 0.22;
+    master.connect(comp); comp.connect(ctx.destination);
+    // shared white-noise buffer (2 s, looped where needed)
+    noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 2), ctx.sampleRate);
+    const nd = noiseBuf.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    // underwater reverb: decaying, darkened noise impulse (~1.9 s)
+    try {
+      const len = Math.floor(ctx.sampleRate * 1.9);
+      const ir = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch); let lp = 0;
+        for (let i = 0; i < len; i++) {
+          const env = Math.pow(1 - i / len, 2.6);
+          lp += 0.25 * ((Math.random() * 2 - 1) - lp);   // dark tail
+          d[i] = lp * env * (i < ctx.sampleRate * 0.01 ? i / (ctx.sampleRate * 0.01) : 1);
+        }
+      }
+      const conv = ctx.createConvolver(); conv.buffer = ir;
+      reverbIn = ctx.createGain(); reverbIn.gain.value = 1;
+      const wet = ctx.createGain(); wet.gain.value = 0.55;
+      reverbIn.connect(conv); conv.connect(wet); wet.connect(master);
+    } catch (e) { reverbIn = null; }
+    startAmbience();
     return ctx;
   }
 
-  // Simple feedback delay used as a soft underwater echo.
-  function echoBus(time, delay, feedback, wet) {
+  // Bus: dry to master, a send to the reverb, optional feedback echo (sonar returns).
+  function bus(send, delay, feedback, wet) {
     const input = ctx.createGain();
-    const d = ctx.createDelay(1.0); d.delayTime.value = delay;
-    const fb = ctx.createGain(); fb.gain.value = feedback;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800;
-    const w = ctx.createGain(); w.gain.value = wet;
     input.connect(master);
-    input.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(w); w.connect(master);
+    if (reverbIn && send) { const s = ctx.createGain(); s.gain.value = send; input.connect(s); s.connect(reverbIn); }
+    if (delay) {
+      const d = ctx.createDelay(1.5); d.delayTime.value = delay;
+      const fb = ctx.createGain(); fb.gain.value = feedback;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1600;
+      const w = ctx.createGain(); w.gain.value = wet;
+      input.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(w); w.connect(master);
+    }
     return input;
   }
+  const main = () => master;
 
   function tone(dest, type, f0, f1, t0, dur, peak, attack) {
     const o = ctx.createOscillator(); o.type = type;
@@ -3175,116 +3242,227 @@ const DFAudio = (() => {
     o.start(t0); o.stop(t0 + dur + 0.05);
   }
 
-  function noiseBuffer(seconds) {
-    const len = Math.floor(ctx.sampleRate * seconds);
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    return buf;
-  }
-
-  function noise(dest, t0, dur, peak, filterType, freq, q) {
-    const s = ctx.createBufferSource(); s.buffer = noiseBuffer(dur + 0.05);
-    const f = ctx.createBiquadFilter(); f.type = filterType; f.frequency.value = freq; f.Q.value = q || 1;
+  // Filtered noise with optional filter sweep f0 -> f1.
+  function noise(dest, t0, dur, peak, filterType, freq, q, f1, attack) {
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    s.playbackRate.value = 0.8 + Math.random() * 0.4;
+    const f = ctx.createBiquadFilter(); f.type = filterType; f.frequency.setValueAtTime(freq, t0); f.Q.value = q || 1;
+    if (f1) f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
     const g = ctx.createGain();
+    const at = attack || 0.005;
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(peak, t0 + 0.005);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + at);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     s.connect(f); f.connect(g); g.connect(dest);
-    s.start(t0); s.stop(t0 + dur + 0.05);
+    s.start(t0, Math.random() * 1.5); s.stop(t0 + dur + 0.05);
+  }
+
+  // Low-end thump: sine dropping in pitch.
+  function thump(dest, t0, f0, f1, dur, peak) {
+    tone(dest, 'sine', f0, f1, t0, dur, peak, 0.004);
+    tone(dest, 'triangle', f0 * 1.5, f1 * 1.4, t0, dur * 0.5, peak * 0.25, 0.003);
+  }
+
+  /* ---------------- v0.16 ambience: deep-ocean bed + engine hum ---------------- */
+  function startAmbience() {
+    if (amb || !ctx) return;
+    const out = ctx.createGain(); out.gain.value = 1; out.connect(master);
+    // ocean bed: brown-ish low noise with slow swell
+    const sea = ctx.createBufferSource(); sea.buffer = noiseBuf; sea.loop = true;
+    const seaLp = ctx.createBiquadFilter(); seaLp.type = 'lowpass'; seaLp.frequency.value = 320; seaLp.Q.value = 0.7;
+    const seaG = ctx.createGain(); seaG.gain.value = 0.16;
+    const swell = ctx.createOscillator(); swell.frequency.value = 0.07;
+    const swellG = ctx.createGain(); swellG.gain.value = 0.06;
+    swell.connect(swellG); swellG.connect(seaG.gain);
+    sea.connect(seaLp); seaLp.connect(seaG); seaG.connect(out);
+    sea.start(); swell.start();
+    // engine: detuned low oscillators + propeller chug (amplitude modulation) + hull rumble noise
+    const eng = ctx.createGain(); eng.gain.value = 0.0;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260;
+    const o1 = ctx.createOscillator(); o1.type = 'triangle'; o1.frequency.value = 42;
+    const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = 84.6;
+    const o3 = ctx.createOscillator(); o3.type = 'sine'; o3.frequency.value = 63;
+    const o3g = ctx.createGain(); o3g.gain.value = 0.35;
+    const rum = ctx.createBufferSource(); rum.buffer = noiseBuf; rum.loop = true;
+    const rumBp = ctx.createBiquadFilter(); rumBp.type = 'bandpass'; rumBp.frequency.value = 140; rumBp.Q.value = 0.9;
+    const rumG = ctx.createGain(); rumG.gain.value = 0.5;
+    const chug = ctx.createGain(); chug.gain.value = 0.75;
+    const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 5;
+    const lfoG = ctx.createGain(); lfoG.gain.value = 0.25;
+    lfo.connect(lfoG); lfoG.connect(chug.gain);
+    o1.connect(lp); o2.connect(lp); o3.connect(o3g); o3g.connect(lp);
+    rum.connect(rumBp); rumBp.connect(rumG); rumG.connect(lp);
+    lp.connect(chug); chug.connect(eng); eng.connect(out);
+    o1.start(); o2.start(); o3.start(); rum.start(); lfo.start();
+    amb = { eng, o1, o2, o3, lp, lfo, seaG, last: -1 };
+  }
+
+  // Engine follows the sub's speed (kts); idle hum when stopped, silent before launch.
+  function setEngine(kts, deployed) {
+    if (!ctx || !amb) return;
+    const v = deployed ? Math.min(1, Math.abs(kts || 0) / 30) : -1;
+    if (Math.abs(v - amb.last) < 0.01) return;
+    amb.last = v;
+    const t = ctx.currentTime;
+    amb.eng.gain.setTargetAtTime(v < 0 ? 0 : 0.07 + 0.2 * v, t, 0.4);
+    const base = 38 + 34 * Math.max(0, v);
+    amb.o1.frequency.setTargetAtTime(base, t, 0.5);
+    amb.o2.frequency.setTargetAtTime(base * 2.01, t, 0.5);
+    amb.o3.frequency.setTargetAtTime(base * 1.5, t, 0.5);
+    amb.lp.frequency.setTargetAtTime(220 + 380 * Math.max(0, v), t, 0.5);
+    amb.lfo.frequency.setTargetAtTime(3.5 + 7 * Math.max(0, v), t, 0.5);
   }
 
   return {
     unlock() { ensure(); },
-    setMuted(m) { muted = !!m; if (master) master.gain.setTargetAtTime(muted ? 0 : 0.6, ctx.currentTime, 0.02); },
+    setMuted(m) { muted = !!m; if (master) master.gain.setTargetAtTime(muted ? 0 : MASTER, ctx.currentTime, 0.02); },
     isMuted() { return muted; },
+    setEngine,
 
-    // Crisp submarine sonar ping with a soft underwater echo.
+    // Sonar ping: bright fundamental + harmonics + tiny attack tick, long echo returns through the reverb.
     ping() {
       if (!ensure()) return; const t = ctx.currentTime + 0.01;
-      const bus = echoBus(t, 0.42, 0.38, 0.5);
-      tone(bus, 'sine', 1180, 1120, t, 0.9, 0.35, 0.004);
-      tone(bus, 'sine', 2360, 2300, t, 0.35, 0.08, 0.003);
+      const b = bus(0.5, 0.46, 0.42, 0.55);
+      noise(b, t, 0.03, 0.25, 'highpass', 3000, 0.7);
+      tone(b, 'sine', 1240, 1150, t, 1.3, 0.5, 0.003);
+      tone(b, 'sine', 2480, 2360, t, 0.6, 0.14, 0.003);
+      tone(b, 'triangle', 620, 600, t, 0.9, 0.12, 0.004);
+      // faint return echo "answer"
+      tone(b, 'sine', 1180, 1140, t + 0.95, 0.5, 0.06, 0.05);
     },
-    // Subtle console button click.
     click() {
       if (!ensure()) return; const t = ctx.currentTime;
       noise(master, t, 0.025, 0.18, 'bandpass', 2600, 2);
       tone(master, 'sine', 640, 420, t, 0.05, 0.08, 0.002);
     },
-    // Helm order acknowledgement blip.
     helm() {
       if (!ensure()) return; const t = ctx.currentTime;
-      tone(master, 'triangle', 520, 520, t, 0.09, 0.12, 0.005);
-      tone(master, 'triangle', 780, 780, t + 0.08, 0.12, 0.12, 0.005);
+      const b = bus(0.15);
+      tone(b, 'triangle', 520, 520, t, 0.09, 0.14, 0.005);
+      tone(b, 'triangle', 780, 780, t + 0.08, 0.12, 0.14, 0.005);
     },
-    // Static hull discharge: filtered crackle + low hum.
     discharge() {
       if (!ensure()) return; const t = ctx.currentTime;
-      const bus = echoBus(t, 0.25, 0.3, 0.35);
-      for (let i = 0; i < 9; i++) {
-        noise(bus, t + i * 0.035 + Math.random() * 0.015, 0.03 + Math.random() * 0.03, 0.22, 'highpass', 1500 + Math.random() * 2500, 0.8);
+      const b = bus(0.4, 0.25, 0.3, 0.35);
+      for (let i = 0; i < 12; i++) {
+        noise(b, t + i * 0.03 + Math.random() * 0.015, 0.03 + Math.random() * 0.03, 0.3, 'highpass', 1500 + Math.random() * 2500, 0.8);
       }
-      tone(bus, 'sine', 90, 55, t, 0.7, 0.3, 0.02);
+      thump(b, t, 110, 45, 0.9, 0.55);
+      noise(b, t, 0.6, 0.25, 'bandpass', 500, 0.8, 120);
     },
-    // Mine release clunk (low thud + hatch hiss).
     mine() {
       if (!ensure()) return; const t = ctx.currentTime;
-      tone(master, 'sine', 140, 48, t, 0.28, 0.45, 0.003);
-      noise(master, t, 0.06, 0.25, 'lowpass', 500, 1);
-      noise(master, t + 0.12, 0.35, 0.08, 'bandpass', 900, 0.7);
+      const b = bus(0.3);
+      thump(b, t, 150, 42, 0.35, 0.65);
+      noise(b, t, 0.08, 0.35, 'lowpass', 600, 1);
+      noise(b, t + 0.12, 0.4, 0.1, 'bandpass', 900, 0.7);
     },
-    // Torpedo launch whoosh.
+    // Torpedo launch: tube thump + compressed-air hiss sweeping down + prop spin-up whine.
     torpedo() {
       if (!ensure()) return; const t = ctx.currentTime;
-      noise(master, t, 0.5, 0.25, 'lowpass', 1200, 0.8);
-      tone(master, 'sine', 180, 70, t, 0.35, 0.3, 0.01);
+      const b = bus(0.35, 0.28, 0.25, 0.25);
+      thump(b, t, 170, 48, 0.32, 0.75);
+      noise(b, t + 0.01, 0.09, 0.45, 'lowpass', 900, 1);
+      noise(b, t + 0.03, 0.75, 0.38, 'bandpass', 2600, 0.8, 500, 0.03);
+      tone(b, 'triangle', 300, 760, t + 0.08, 0.55, 0.07, 0.08);
+      for (let i = 0; i < 4; i++) tone(b, 'sine', 700 + Math.random() * 400, 1200 + Math.random() * 500, t + 0.3 + i * 0.09, 0.08, 0.05, 0.005);
+    },
+    // Distant / enemy torpedo launch: softer, muffled by distance.
+    torpedoFar() {
+      if (!ensure()) return; const t = ctx.currentTime;
+      const b = bus(0.5);
+      tone(b, 'sine', 120, 50, t, 0.3, 0.3, 0.006);
+      noise(b, t + 0.02, 0.5, 0.16, 'lowpass', 900, 0.8, 300);
+    },
+    // Explosion: sharp crack + deep boom + rumbling debris tail in the reverb.
+    explosion(big) {
+      if (!ensure()) return; const t = ctx.currentTime;
+      const k = big ? 1.35 : 1;
+      const b = bus(0.6, 0.33, 0.32, 0.3);
+      noise(b, t, 0.06, 0.55 * k, 'highpass', 1800, 0.7);
+      noise(b, t, 0.5 * k, 0.7 * k, 'lowpass', 1400, 0.8, 120);
+      thump(b, t, 95, 26, 1.1 * k, 0.95 * k);
+      noise(b, t + 0.08, 1.3 * k, 0.4 * k, 'lowpass', 300, 0.7, 70, 0.05);
+      for (let i = 0; i < 5; i++) tone(b, 'sine', 400 + Math.random() * 500, 900 + Math.random() * 600, t + 0.25 + i * 0.11 + Math.random() * 0.05, 0.09, 0.05, 0.004);
+    },
+    // Torpedo striking a hull: metallic crunch over an explosion.
+    hullHit() {
+      if (!ensure()) return; const t = ctx.currentTime;
+      const b = bus(0.5);
+      noise(b, t, 0.12, 0.5, 'bandpass', 1800, 2.5, 500);
+      tone(b, 'triangle', 240, 90, t, 0.3, 0.3, 0.002);
+      this.explosion(false);
+    },
+    // Shield hit: electric crackle + shimmering resonant ring + low thud.
+    shieldHit() {
+      if (!ensure()) return; const t = ctx.currentTime;
+      const b = bus(0.45, 0.19, 0.3, 0.3);
+      noise(b, t, 0.18, 0.45, 'bandpass', 3800, 1.5, 1200);
+      tone(b, 'triangle', 1450, 900, t, 0.45, 0.22, 0.003);
+      tone(b, 'sine', 2180, 1500, t, 0.35, 0.12, 0.003);
+      thump(b, t, 130, 55, 0.4, 0.5);
+      for (let i = 0; i < 4; i++) noise(b, t + 0.04 + i * 0.05, 0.025, 0.18, 'highpass', 4000 + Math.random() * 2000, 0.8);
     },
     /* ---------------- v0.05 ship-mod sounds ---------------- */
-    // Sonic shock cannon: deep bass thump + low pressure rumble.
+    // Sonic shock cannon: huge bass drop + pressure wave + low rumble.
     sonic() {
       if (!ensure()) return; const t = ctx.currentTime;
-      const bus = echoBus(t, 0.3, 0.35, 0.4);
-      tone(bus, 'sine', 95, 32, t, 0.9, 0.7, 0.004);
-      tone(bus, 'triangle', 150, 48, t, 0.5, 0.25, 0.004);
-      noise(bus, t, 0.7, 0.3, 'lowpass', 260, 0.9);
+      const b = bus(0.6, 0.3, 0.38, 0.45);
+      thump(b, t, 120, 24, 1.3, 1.0);
+      tone(b, 'triangle', 180, 40, t, 0.7, 0.35, 0.004);
+      noise(b, t, 0.12, 0.5, 'lowpass', 1800, 0.8, 300);
+      noise(b, t + 0.05, 1.2, 0.5, 'lowpass', 320, 0.9, 60, 0.04);
+      tone(b, 'sine', 60, 30, t + 0.1, 1.4, 0.4, 0.05);
     },
-    // Harpoon launch: pneumatic thunk + cable zip.
     harpoon() {
       if (!ensure()) return; const t = ctx.currentTime;
-      tone(master, 'sine', 220, 60, t, 0.22, 0.4, 0.002);
-      noise(master, t + 0.03, 0.45, 0.16, 'bandpass', 1800, 1.2);
+      const b = bus(0.25);
+      thump(b, t, 220, 55, 0.25, 0.55);
+      noise(b, t + 0.03, 0.45, 0.2, 'bandpass', 1800, 1.2, 900);
     },
-    // Harpoon latch: metallic clank.
     latch() {
       if (!ensure()) return; const t = ctx.currentTime;
-      const bus = echoBus(t, 0.2, 0.25, 0.3);
-      tone(bus, 'triangle', 520, 300, t, 0.18, 0.3, 0.002);
-      noise(bus, t, 0.08, 0.3, 'bandpass', 3200, 3);
+      const b = bus(0.3, 0.2, 0.25, 0.3);
+      tone(b, 'triangle', 520, 300, t, 0.18, 0.35, 0.002);
+      noise(b, t, 0.08, 0.35, 'bandpass', 3200, 3);
+      thump(b, t, 140, 60, 0.2, 0.3);
     },
     release() {
       if (!ensure()) return; const t = ctx.currentTime;
       noise(master, t, 0.3, 0.18, 'bandpass', 1200, 1);
       tone(master, 'sine', 300, 180, t, 0.2, 0.15, 0.005);
     },
-    // Raider mini-sub launch / dock: hatch + small motor whir.
     raider() {
       if (!ensure()) return; const t = ctx.currentTime;
-      tone(master, 'sine', 120, 50, t, 0.2, 0.35, 0.003);
-      tone(master, 'triangle', 260, 520, t + 0.1, 0.6, 0.12, 0.05);
-      noise(master, t + 0.1, 0.6, 0.08, 'bandpass', 700, 1);
+      const b = bus(0.2);
+      tone(b, 'sine', 120, 50, t, 0.2, 0.35, 0.003);
+      tone(b, 'triangle', 260, 520, t + 0.1, 0.6, 0.12, 0.05);
+      noise(b, t + 0.1, 0.6, 0.08, 'bandpass', 700, 1);
     },
-    // Decoy deploy: buoyant bubble burst.
     decoy() {
       if (!ensure()) return; const t = ctx.currentTime;
       tone(master, 'sine', 160, 60, t, 0.2, 0.3, 0.003);
       for (let i = 0; i < 7; i++) tone(master, 'sine', 500 + Math.random() * 500, 900 + Math.random() * 600, t + 0.05 + i * 0.06, 0.08, 0.08, 0.004);
     },
-    // Repair divers: short welding crackle.
     weld() {
       if (!ensure()) return; const t = ctx.currentTime;
       for (let i = 0; i < 6; i++) noise(master, t + i * 0.05 + Math.random() * 0.02, 0.04, 0.14, 'highpass', 3000 + Math.random() * 2000, 0.8);
       tone(master, 'sine', 420, 640, t, 0.25, 0.08, 0.01);
+    },
+    // v0.16 jellyfish static zap on the hull: short crackle.
+    zap() {
+      if (!ensure()) return; const t = ctx.currentTime;
+      const b = bus(0.3);
+      for (let i = 0; i < 5; i++) noise(b, t + i * 0.025, 0.02 + Math.random() * 0.02, 0.2, 'highpass', 2500 + Math.random() * 3000, 0.8);
+      tone(b, 'triangle', 700, 180, t, 0.15, 0.12, 0.002);
+    },
+    // v0.16 distant whale call: slow descending moan with reverb.
+    whaleCall() {
+      if (!ensure()) return; const t = ctx.currentTime + 0.01;
+      const b = bus(0.8);
+      tone(b, 'sine', 210, 120, t, 1.8, 0.12, 0.4);
+      tone(b, 'sine', 315, 180, t + 0.1, 1.6, 0.04, 0.4);
+      tone(b, 'sine', 150, 95, t + 1.4, 1.4, 0.08, 0.3);
     }
   };
 })();
@@ -4271,7 +4449,7 @@ const DFSim = (() => {
   }
 
   /* =====================================================================
-     v0.11 SHIELD IMPACT FLASHES (Starfleet Command style)
+     v0.11 SHIELD IMPACT FLASHES (directional shield arcs)
      ===================================================================== */
   function arcForImpact(heading, dx, dy) {
     let b = Math.atan2(dx, -dy) * 180 / Math.PI; if (b < 0) b += 360;
@@ -5862,7 +6040,7 @@ const DFEnemies = (() => {
 /* ==== engine/resource_sim.js ==== */
 /* =====================================================================
    DEPTH FINDER v0.10 — RESOURCE SIMULATION: OIL, URANIUM, HEAVY WATER HARVESTERS, CREDITS
-   Old-school Warcraft style: approach an unclaimed oil seep, start timed
+   Claim-and-harvest sites: approach an unclaimed oil seep, start timed
    construction (8 s), then the finished derrick extracts steadily from a
    finite reserve into Credits. Atlantis subs can attack and destroy
    derricks; a destroyed derrick leaves the seep unclaimed (rebuildable
@@ -6556,6 +6734,409 @@ const DFHazards = (() => {
     sonicRepel, activeSquids,
     on(fn) { listeners.push(fn); }
   };
+})();
+
+/* ==== engine/sea_life.js ==== */
+/* =====================================================================
+   DEPTH FINDER v0.16 — AMBIENT SEA LIFE
+   Mostly-ambient, neutral creatures that make the ocean feel alive:
+     Fish school  — mills around its home, scatters away from nearby subs
+     Manta ray    — slow, graceful loops with flapping wings
+     Sea turtle   — slow paddling wander
+     Jellyfish    — pulsing drift; a mild static zap if your sub touches one
+     Giant whale  — gentle giant crossing its area; shows on sonar, calls now and then
+     Reef eel     — peeks out of reef nooks, pulls back when a sub comes close
+     Anglerfish   — drifts slowly; its lure glows even in fogged water
+   Homes come from the seeded chunk generator (DFWorld chunk.sealife), so the
+   same seed always gives the same creatures. Live creatures exist only for
+   loaded chunks and keep their state in the per-chunk diff map while unloaded.
+   Performance: creatures far from the view sleep (no updates), drawing is
+   culled to the screen, and creature visibility follows the fog of war.
+   World units are metres.
+   ===================================================================== */
+const DFSeaLife = (() => {
+  const TAU = Math.PI * 2;
+  const L = { list: [], version: -1, seed: null, time: 0, zapCd: 0, events: [] };
+  const WAKE_R = 2600;            // creatures farther than this from the view centre sleep
+  const has = () => typeof DFWorld !== 'undefined' && DFWorld.W && DFWorld.W.map;
+  const player = () => (typeof DFSim !== 'undefined' && DFSim.isDeployed()) ? DFSim.sim : null;
+
+  function make(src, chunk) {
+    const c = Object.assign({}, src, { chunk, cx: src.x, cy: src.y, heading: src.phase, scare: 0, zap: 0, callT: 20 + (src.seed % 30), pingT: 0, ext: 0 });
+    if (c.kind === 'fish') {
+      c.members = [];
+      let s = (src.seed || 1) >>> 0;
+      const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+      for (let i = 0; i < src.count; i++) c.members.push({ ox: (rnd() - 0.5) * 90, oy: (rnd() - 0.5) * 70, ph: rnd() * TAU, fx: 0, fy: 0 });
+    }
+    if (c.kind === 'whale') c.heading = src.dir;
+    return c;
+  }
+
+  function diffs() { return DFWorld.diffs(); }
+  function saveState(c) {
+    const D = diffs(); let d = D.get(c.chunk); if (!d) { d = {}; D.set(c.chunk, d); }
+    d.sealife = d.sealife || {};
+    d.sealife[c.id] = { cx: Math.round(c.cx), cy: Math.round(c.cy), heading: c.heading };
+  }
+
+  // Rebuild the live list when chunks stream in or out; keep live state, restore saved state.
+  function sync() {
+    const W = DFWorld.W;
+    if (W.loadVersion === L.version && W.seed === L.seed) return;
+    if (W.seed !== L.seed) { L.list = []; L.seed = W.seed; L.time = 0; }
+    const old = new Map(L.list.map(c => [c.id, c]));
+    const live = [];
+    W.chunks.forEach((ch, k) => {
+      (ch.sealife || []).forEach(src => {
+        if (old.has(src.id)) { live.push(old.get(src.id)); old.delete(src.id); return; }
+        const c = make(src, k);
+        const d = diffs().get(k);
+        const st = d && d.sealife && d.sealife[src.id];
+        if (st) { c.cx = st.cx; c.cy = st.cy; c.heading = st.heading; }
+        live.push(c);
+      });
+    });
+    old.forEach(c => saveState(c));   // unloaded: remember where it was
+    L.list = live;
+    L.version = W.loadVersion;
+  }
+
+  const TH = [];
+  function threats() {
+    const t = TH; t.length = 0;
+    const P = player(); if (P) t.push(P);
+    if (typeof DFEnemies !== 'undefined' && DFEnemies.live) DFEnemies.live().forEach(e => t.push(e));
+    return t;
+  }
+
+  function nearestThreat(x, y, th, r) {
+    let best = null, bd = r * r;
+    for (let i = 0; i < th.length; i++) { const dx = th[i].x - x, dy = th[i].y - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = th[i]; } }
+    return best;
+  }
+
+  function update(dt, view) {
+    if (!has()) return;
+    sync();
+    L.time += dt;
+    const T = L.time;
+    const P = player();
+    const vx = view ? view.x : (P ? P.x : 0), vy = view ? view.y : (P ? P.y : 0);
+    const th = threats();
+    L.zapCd = Math.max(0, L.zapCd - dt);
+    for (let i = 0; i < L.list.length; i++) {
+      const c = L.list[i];
+      if (Math.abs(c.cx - vx) > WAKE_R || Math.abs(c.cy - vy) > WAKE_R) { c.asleep = true; continue; }
+      c.asleep = false;
+      const k = c.kind;
+      if (k === 'fish') {
+        // school centre mills slowly around home
+        const tx = c.x + Math.cos(T * 0.11 + c.phase) * c.roam, ty = c.y + Math.sin(T * 0.17 + c.phase * 1.3) * c.roam * 0.7;
+        const near = nearestThreat(c.cx, c.cy, th, 230);
+        c.scare = Math.max(0, c.scare - dt * 0.35);
+        if (near) c.scare = Math.min(1, c.scare + dt * 2.5);
+        let ax = tx - c.cx, ay = ty - c.cy;
+        const sp = near ? 95 : 22;
+        if (near) { ax = c.cx - near.x; ay = c.cy - near.y; }
+        const d = Math.hypot(ax, ay) || 1;
+        c.cx += ax / d * sp * dt; c.cy += ay / d * sp * dt;
+        if (d > 1) { const h = Math.atan2(ay, ax); c.heading += Math.atan2(Math.sin(h - c.heading), Math.cos(h - c.heading)) * Math.min(1, dt * 3); }
+        const spread = 1 + c.scare * 1.8;
+        c.members.forEach(m => {
+          // each fish darts outward when scared, wiggles otherwise
+          const want = c.scare;
+          m.fx += (want - m.fx) * Math.min(1, dt * 3);
+          m.px = m.ox * spread + Math.sin(T * 2.3 + m.ph) * 6;
+          m.py = m.oy * spread + Math.cos(T * 1.9 + m.ph) * 5;
+        });
+      } else if (k === 'manta' || k === 'turtle') {
+        const w = k === 'manta' ? 0.07 : 0.045;
+        const tx = c.x + Math.cos(T * w + c.phase) * c.roam, ty = c.y + Math.sin(T * w * 1.6 + c.phase) * c.roam * 0.6;
+        const sp = k === 'manta' ? 26 : 11;
+        const dx = tx - c.cx, dy = ty - c.cy, d = Math.hypot(dx, dy);
+        if (d > 2) {
+          const h = Math.atan2(dy, dx);
+          c.heading += Math.atan2(Math.sin(h - c.heading), Math.cos(h - c.heading)) * Math.min(1, dt * 1.5);
+          c.cx += Math.cos(c.heading) * Math.min(sp, d) * dt; c.cy += Math.sin(c.heading) * Math.min(sp, d) * dt;
+        }
+      } else if (k === 'jelly') {
+        const u = Math.sin(T * 0.03 + c.phase) * 200;
+        // slow drift with the current, gentle pulsing bob
+        c.cx = c.x + Math.cos(c.drift) * u + Math.sin(T * 0.5 + c.phase) * 12;
+        c.cy = c.y + Math.sin(c.drift) * u + Math.cos(T * 0.4 + c.phase) * 12;
+        c.zap = Math.max(0, c.zap - dt);
+        if (P && L.zapCd <= 0) {
+          const hr = (P.stats && P.stats.hullRadius) || 40;
+          if (Math.hypot(P.x - c.cx, P.y - c.cy) < hr * 0.8 + c.size) {
+            L.zapCd = 2.5; c.zap = 0.6;
+            const keys = P.shields ? Object.keys(P.shields) : [];
+            const live = P.shieldsOn ? keys.filter(k => P.shields[k] > 0) : [];
+            const shielded = live.length > 0;
+            if (shielded) { const a = live.reduce((m, k) => P.shields[k] > P.shields[m] ? k : m, live[0]); P.shields[a] = Math.max(0, P.shields[a] - 2); }
+            else if (DFSim.damageHull) DFSim.damageHull(1);
+            L.events.push({ type: 'jelly_zap', x: c.cx, y: c.cy, shielded });
+          }
+        }
+      } else if (k === 'whale') {
+        // gentle giant: swims back and forth along its lane, slowly
+        const u = Math.sin(T * 0.025 + c.phase);
+        const nx = c.x + Math.cos(c.dir) * u * c.span, ny = c.y + Math.sin(c.dir) * u * c.span + Math.sin(T * 0.05 + c.phase) * 60;
+        const dx = nx - c.cx, dy = ny - c.cy;
+        if (Math.hypot(dx, dy) > 0.5) { const h = Math.atan2(dy, dx); c.heading += Math.atan2(Math.sin(h - c.heading), Math.cos(h - c.heading)) * Math.min(1, dt * 0.8); }
+        c.cx = nx; c.cy = ny;
+        c.callT -= dt;
+        if (c.callT <= 0) { c.callT = 35 + (c.seed % 25); if (P && Math.hypot(P.x - c.cx, P.y - c.cy) < 2200) L.events.push({ type: 'whale_call', x: c.cx, y: c.cy }); }
+      } else if (k === 'eel') {
+        const near = nearestThreat(c.x, c.y, th, 170);
+        c.ext += ((near ? 0.08 : 0.55 + 0.35 * Math.sin(T * 0.6 + c.phase)) - c.ext) * Math.min(1, dt * 2.5);
+      } else if (k === 'angler') {
+        c.cx = c.x + Math.cos(T * 0.06 + c.phase) * 70; c.cy = c.y + Math.sin(T * 0.045 + c.phase * 1.7) * 55;
+        const h = Math.atan2(Math.cos(T * 0.045 + c.phase * 1.7) * 55 * 0.045, -Math.sin(T * 0.06 + c.phase) * 70 * 0.06);
+        c.heading += Math.atan2(Math.sin(h - c.heading), Math.cos(h - c.heading)) * Math.min(1, dt);
+      }
+      c.pingT = Math.max(0, c.pingT - dt);
+    }
+  }
+
+  // Called when the player fires a sonar ping: creatures inside the ping light up for a few seconds.
+  function onPing(x, y, r) {
+    L.list.forEach(c => { if (Math.hypot(c.cx - x, c.cy - y) <= r) c.pingT = c.kind === 'whale' ? 9 : 6; });
+  }
+
+  function drainEvents() { const e = L.events; L.events = []; return e; }
+
+  /* ---------------- visibility (fog of war) ---------------- */
+  function visible(c) {
+    if (typeof DFFog === 'undefined' || !DFFog.F.enabled) return true;
+    const P = player();
+    if (P && Math.hypot(c.cx - P.x, c.cy - P.y) <= DFFog.SIGHT) return true;
+    if (c.pingT > 0) return true;
+    return DFFog.isRevealed(c.cx, c.cy);
+  }
+
+  /* ---------------- drawing (world transform, same painted style as the seabed) ---------------- */
+  const FISH_HUES = [['#f2c14e', '#ff8f3f'], ['#7fd8ff', '#3f8fd8'], ['#d8f0a0', '#7fbf5a']];
+  const JELLY_HUES = [['rgba(255,150,220,', 'rgba(255,210,245,'], ['rgba(140,200,255,', 'rgba(210,235,255,'], ['rgba(170,255,200,', 'rgba(225,255,235,']];
+
+  function shadow(ctx, rx, ry) { ctx.beginPath(); ctx.ellipse(6, 8, rx, ry, 0, 0, TAU); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fill(); }
+
+  function drawFish(ctx, c, T, s) {
+    const hue = FISH_HUES[c.hue % 3];
+    const len = Math.max(3, 11 * s), wid = Math.max(1.4, 4 * s);
+    const cs = Math.cos(c.heading), sn = Math.sin(c.heading);
+    c.members.forEach(m => {
+      const px = c.cx + (m.px || 0), py = c.cy + (m.py || 0);
+      const wig = Math.sin(T * (8 + c.scare * 8) + m.ph) * 0.35;
+      ctx.save(); ctx.translate(px, py); ctx.rotate(c.heading + wig * 0.4);
+      ctx.beginPath(); ctx.ellipse(0, 0, len, wid, 0, 0, TAU); ctx.fillStyle = hue[0]; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-len * 0.8, 0); ctx.lineTo(-len * 1.6, -wid * (1 + wig)); ctx.lineTo(-len * 1.6, wid * (1 - wig)); ctx.closePath();
+      ctx.fillStyle = hue[1]; ctx.fill();
+      if (s > 0.5) { ctx.beginPath(); ctx.ellipse(len * 0.1, 0, len * 0.45, wid * 0.45, 0, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fill(); }
+      ctx.restore();
+    });
+  }
+
+  function drawManta(ctx, c, T, s) {
+    const S = c.size;
+    ctx.save(); ctx.translate(c.cx, c.cy); ctx.rotate(c.heading);
+    shadow(ctx, S * 0.9, S * 1.2);
+    const flap = Math.sin(T * 1.6 + c.phase) * 0.35;
+    const g = ctx.createLinearGradient(-S, 0, S, 0);
+    g.addColorStop(0, '#1d2c44'); g.addColorStop(0.5, '#3c5578'); g.addColorStop(1, '#1d2c44');
+    ctx.beginPath();
+    ctx.moveTo(S * 0.9, 0);
+    ctx.quadraticCurveTo(S * 0.2, -S * (1.3 + flap), -S * 0.55, -S * (1.7 + flap));
+    ctx.quadraticCurveTo(-S * 0.3, -S * 0.5, -S * 0.7, 0);
+    ctx.quadraticCurveTo(-S * 0.3, S * 0.5, -S * 0.55, S * (1.7 - flap));
+    ctx.quadraticCurveTo(S * 0.2, S * (1.3 - flap), S * 0.9, 0);
+    ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = Math.max(1, S * 0.06); ctx.strokeStyle = 'rgba(150,190,230,.55)'; ctx.stroke();
+    // pale shoulder markings
+    ctx.fillStyle = 'rgba(220,235,250,.55)';
+    ctx.beginPath(); ctx.ellipse(S * 0.15, -S * 0.45, S * 0.22, S * 0.12, -0.4, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(S * 0.15, S * 0.45, S * 0.22, S * 0.12, 0.4, 0, TAU); ctx.fill();
+    // cephalic fins + tail
+    ctx.strokeStyle = '#2a3c58'; ctx.lineWidth = Math.max(1, S * 0.1);
+    ctx.beginPath(); ctx.moveTo(S * 0.8, -S * 0.18); ctx.lineTo(S * 1.15, -S * 0.3); ctx.moveTo(S * 0.8, S * 0.18); ctx.lineTo(S * 1.15, S * 0.3); ctx.stroke();
+    ctx.lineWidth = Math.max(1, S * 0.06);
+    ctx.beginPath(); ctx.moveTo(-S * 0.65, 0); ctx.quadraticCurveTo(-S * 1.6, Math.sin(T * 2 + c.phase) * S * 0.3, -S * 2.4, Math.sin(T * 2 + c.phase + 1) * S * 0.25); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawTurtle(ctx, c, T, s) {
+    const S = c.size;
+    ctx.save(); ctx.translate(c.cx, c.cy); ctx.rotate(c.heading);
+    shadow(ctx, S * 1.1, S * 0.9);
+    const pad = Math.sin(T * 2.2 + c.phase) * 0.5;
+    ctx.fillStyle = '#4f7a45';
+    [[0.45, -1], [0.45, 1], [-0.55, -1], [-0.55, 1]].forEach((f, i) => {
+      ctx.save(); ctx.translate(S * f[0], S * 0.55 * f[1]); ctx.rotate(f[1] * (0.7 + (i < 2 ? pad : -pad * 0.5)));
+      ctx.beginPath(); ctx.ellipse(S * (i < 2 ? 0.35 : 0.2), 0, S * (i < 2 ? 0.55 : 0.3), S * 0.18, 0, 0, TAU); ctx.fill(); ctx.restore();
+    });
+    ctx.beginPath(); ctx.ellipse(S * 1.05, 0, S * 0.32, S * 0.24, 0, 0, TAU); ctx.fillStyle = '#6f9a55'; ctx.fill();
+    const g = ctx.createRadialGradient(-S * 0.2, -S * 0.2, S * 0.1, 0, 0, S);
+    g.addColorStop(0, '#9a8a48'); g.addColorStop(0.7, '#6b5e2e'); g.addColorStop(1, '#3e3618');
+    ctx.beginPath(); ctx.ellipse(0, 0, S, S * 0.78, 0, 0, TAU); ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = Math.max(1, S * 0.07); ctx.strokeStyle = 'rgba(230,215,150,.55)'; ctx.stroke();
+    if (s > 0.35) {
+      ctx.strokeStyle = 'rgba(40,34,14,.6)'; ctx.lineWidth = Math.max(0.8, S * 0.05);
+      for (let i = 0; i < 6; i++) { const a = i * TAU / 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * S * 0.85, Math.sin(a) * S * 0.66); ctx.stroke(); }
+      ctx.beginPath(); ctx.ellipse(0, 0, S * 0.38, S * 0.3, 0, 0, TAU); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawJelly(ctx, c, T, s) {
+    const S = c.size, hue = JELLY_HUES[c.hue % 3];
+    const pulse = 1 + Math.sin(T * 2.4 + c.phase) * 0.14;
+    ctx.save(); ctx.translate(c.cx, c.cy);
+    const glow = ctx.createRadialGradient(0, 0, S * 0.2, 0, 0, S * 2.2);
+    glow.addColorStop(0, hue[0] + '0.28)'); glow.addColorStop(1, hue[0] + '0)');
+    ctx.beginPath(); ctx.arc(0, 0, S * 2.2, 0, TAU); ctx.fillStyle = glow; ctx.fill();
+    // tentacles
+    ctx.lineWidth = Math.max(1, S * 0.08);
+    for (let i = 0; i < 5; i++) {
+      const x = (i - 2) * S * 0.3;
+      ctx.beginPath(); ctx.moveTo(x, S * 0.2);
+      ctx.quadraticCurveTo(x + Math.sin(T * 2 + i + c.phase) * S * 0.4, S * 1.2, x + Math.sin(T * 1.6 + i * 1.3 + c.phase) * S * 0.5, S * (2.0 + (i % 2) * 0.5));
+      ctx.strokeStyle = hue[1] + '0.55)'; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.ellipse(0, 0, S * pulse, S / pulse * 0.85, 0, Math.PI, TAU); ctx.lineTo(S * pulse, S * 0.2);
+    ctx.quadraticCurveTo(0, S * 0.55, -S * pulse, S * 0.2); ctx.closePath();
+    ctx.fillStyle = hue[0] + '0.62)'; ctx.fill();
+    ctx.lineWidth = Math.max(1, S * 0.07); ctx.strokeStyle = hue[1] + '0.85)'; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(-S * 0.25, -S * 0.35, S * 0.3, S * 0.15, -0.5, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fill();
+    if (c.zap > 0) {
+      ctx.strokeStyle = 'rgba(190,240,255,' + Math.min(1, c.zap * 1.6) + ')'; ctx.lineWidth = 2;
+      for (let i = 0; i < 5; i++) { const a = i * TAU / 5 + T * 9; ctx.beginPath(); ctx.moveTo(Math.cos(a) * S, Math.sin(a) * S); ctx.lineTo(Math.cos(a + 0.3) * S * 1.8, Math.sin(a + 0.3) * S * 1.8); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+
+  function drawWhale(ctx, c, T, s) {
+    const S = c.size;
+    ctx.save(); ctx.translate(c.cx, c.cy); ctx.rotate(c.heading);
+    shadow(ctx, S * 0.55, S * 0.2);
+    const g = ctx.createLinearGradient(0, -S * 0.18, 0, S * 0.18);
+    g.addColorStop(0, '#2b3d55'); g.addColorStop(0.5, '#4a6484'); g.addColorStop(1, '#22324a');
+    ctx.beginPath();
+    ctx.moveTo(S * 0.52, 0);
+    ctx.bezierCurveTo(S * 0.45, -S * 0.2, -S * 0.1, -S * 0.2, -S * 0.38, -S * 0.07);
+    ctx.lineTo(-S * 0.5, -S * 0.2 - Math.sin(T * 0.8 + c.phase) * S * 0.03);
+    ctx.quadraticCurveTo(-S * 0.44, 0, -S * 0.5, S * 0.2 + Math.sin(T * 0.8 + c.phase) * S * 0.03);
+    ctx.lineTo(-S * 0.38, S * 0.07);
+    ctx.bezierCurveTo(-S * 0.1, S * 0.2, S * 0.45, S * 0.2, S * 0.52, 0);
+    ctx.closePath(); ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = Math.max(1.2, S * 0.012); ctx.strokeStyle = 'rgba(170,200,230,.5)'; ctx.stroke();
+    // belly pleats and long pectoral fins
+    ctx.fillStyle = 'rgba(200,215,230,.28)';
+    ctx.beginPath(); ctx.ellipse(S * 0.25, 0, S * 0.22, S * 0.1, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#33486a';
+    [-1, 1].forEach(sd => { ctx.save(); ctx.translate(S * 0.12, sd * S * 0.15); ctx.rotate(sd * (2.2 + Math.sin(T * 0.8 + c.phase) * 0.15)); ctx.beginPath(); ctx.ellipse(S * 0.14, 0, S * 0.17, S * 0.045, 0, 0, TAU); ctx.fill(); ctx.restore(); });
+    if (s > 0.3) { ctx.strokeStyle = 'rgba(20,30,45,.45)'; ctx.lineWidth = 1; for (let i = 0; i < 5; i++) { const x = S * (0.42 - i * 0.06); ctx.beginPath(); ctx.moveTo(x, -S * 0.1); ctx.lineTo(x - S * 0.03, S * 0.1); ctx.stroke(); } }
+    ctx.beginPath(); ctx.arc(S * 0.4, -S * 0.07, Math.max(1, S * 0.014), 0, TAU); ctx.fillStyle = '#0a1018'; ctx.fill();
+    ctx.restore();
+    if (c.pingT > 0) {
+      ctx.beginPath(); ctx.arc(c.cx, c.cy, S * 0.7, 0, TAU);
+      ctx.strokeStyle = 'rgba(120,255,200,' + Math.min(0.8, c.pingT / 6) + ')'; ctx.lineWidth = 2; ctx.setLineDash([10, 8]); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+
+  function drawEel(ctx, c, T, s) {
+    const S = c.size, ext = Math.max(0.05, c.ext);
+    ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot);
+    // dark nook mouth
+    ctx.beginPath(); ctx.ellipse(0, 0, S * 0.45, S * 0.35, 0, 0, TAU); ctx.fillStyle = 'rgba(2,6,10,.75)'; ctx.fill();
+    const len = S * (0.4 + ext * 1.6);
+    ctx.beginPath();
+    for (let i = 0; i <= 10; i++) {
+      const u = i / 10, x = u * len, y = Math.sin(u * 5 + T * 3 + c.phase) * S * 0.18 * u;
+      const w = S * 0.13 * (1 - u * 0.6);
+      if (i === 0) ctx.moveTo(x, y - w); 
+    }
+    ctx.lineWidth = Math.max(2, S * 0.22); ctx.lineCap = 'round'; ctx.strokeStyle = '#5c7a3a';
+    ctx.beginPath();
+    for (let i = 0; i <= 10; i++) { const u = i / 10, x = u * len, y = Math.sin(u * 5 + T * 3 + c.phase) * S * 0.18 * u; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+    ctx.stroke();
+    // head at the tip
+    const hx = len, hy = Math.sin(5 + T * 3 + c.phase) * S * 0.18;
+    ctx.beginPath(); ctx.ellipse(hx, hy, S * 0.2, S * 0.13, 0, 0, TAU); ctx.fillStyle = '#7a9a48'; ctx.fill();
+    ctx.fillStyle = '#f4f0a0';
+    ctx.beginPath(); ctx.arc(hx + S * 0.08, hy - S * 0.06, Math.max(0.8, S * 0.035), 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(hx + S * 0.08, hy + S * 0.06, Math.max(0.8, S * 0.035), 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawAngler(ctx, c, T, s, glowOnly) {
+    const S = c.size;
+    const lureX = c.cx + Math.cos(c.heading) * S * 1.25, lureY = c.cy + Math.sin(c.heading) * S * 1.25;
+    const pulse = 0.7 + 0.3 * Math.sin(T * 2.2 + c.phase);
+    const g = ctx.createRadialGradient(lureX, lureY, 1, lureX, lureY, S * 2.4);
+    g.addColorStop(0, 'rgba(200,255,240,' + (0.85 * pulse) + ')'); g.addColorStop(0.25, 'rgba(120,240,220,' + (0.4 * pulse) + ')'); g.addColorStop(1, 'rgba(80,220,210,0)');
+    ctx.beginPath(); ctx.arc(lureX, lureY, S * 2.4, 0, TAU); ctx.fillStyle = g; ctx.fill();
+    if (glowOnly) return;
+    ctx.save(); ctx.translate(c.cx, c.cy); ctx.rotate(c.heading);
+    shadow(ctx, S * 0.8, S * 0.6);
+    ctx.beginPath(); ctx.ellipse(0, 0, S * 0.85, S * 0.62, 0, 0, TAU); ctx.fillStyle = '#2a2233'; ctx.fill();
+    ctx.lineWidth = Math.max(1, S * 0.06); ctx.strokeStyle = 'rgba(150,130,170,.5)'; ctx.stroke();
+    // wide toothy mouth
+    ctx.beginPath(); ctx.moveTo(S * 0.35, -S * 0.45); ctx.quadraticCurveTo(S * 0.95, 0, S * 0.35, S * 0.45); ctx.strokeStyle = 'rgba(10,6,14,.9)'; ctx.lineWidth = Math.max(1.2, S * 0.1); ctx.stroke();
+    ctx.fillStyle = '#e8e4d0';
+    for (let i = 0; i < 4; i++) { const y = -S * 0.3 + i * S * 0.2; ctx.beginPath(); ctx.moveTo(S * 0.62, y); ctx.lineTo(S * 0.78, y + S * 0.07); ctx.lineTo(S * 0.62, y + S * 0.14); ctx.fill(); }
+    // tail
+    ctx.beginPath(); ctx.moveTo(-S * 0.8, 0); ctx.lineTo(-S * 1.3, -S * 0.35); ctx.lineTo(-S * 1.2, S * 0.35); ctx.closePath(); ctx.fillStyle = '#3a2e48'; ctx.fill();
+    // lure stalk
+    ctx.beginPath(); ctx.moveTo(S * 0.3, -S * 0.3); ctx.quadraticCurveTo(S * 0.8, -S * 0.9, S * 1.25, 0); ctx.strokeStyle = 'rgba(120,110,140,.8)'; ctx.lineWidth = Math.max(1, S * 0.05); ctx.stroke();
+    ctx.beginPath(); ctx.arc(S * 0.35, -S * 0.28, S * 0.1, 0, TAU); ctx.fillStyle = '#d8f8a0'; ctx.fill();
+    ctx.restore();
+  }
+
+  // Map world metres to canvas pixels (HUD world layer draws in screen space)
+  function worldTransform(ctx, V) { const d = V.dpr || 1, s = V.scale, o = V.worldToScreen(0, 0); ctx.setTransform(d * s, 0, 0, d * s, d * o.x, d * o.y); }
+
+  // Screen-space culling helper: V = { worldToScreen, W, H, scale }
+  function onScreen(V, x, y, m) { const o = V.worldToScreen(x, y); return o.x > -m && o.y > -m && o.x < V.W + m && o.y < V.H + m; }
+
+  // Drawn under the fog (called from the HUD world layer).
+  function draw(ctx, t, V) {
+    if (!has() || !L.list.length) return;
+    const T = L.time, s = V.scale;
+    ctx.save();
+    worldTransform(ctx, V);
+    for (let i = 0; i < L.list.length; i++) {
+      const c = L.list[i];
+      if (!onScreen(V, c.cx, c.cy, 260) || !visible(c)) continue;
+      if (c.kind === 'fish') drawFish(ctx, c, T, s);
+      else if (c.kind === 'manta') drawManta(ctx, c, T, s);
+      else if (c.kind === 'turtle') drawTurtle(ctx, c, T, s);
+      else if (c.kind === 'jelly') drawJelly(ctx, c, T, s);
+      else if (c.kind === 'whale') drawWhale(ctx, c, T, s);
+      else if (c.kind === 'eel') drawEel(ctx, c, T, s);
+      else if (c.kind === 'angler') drawAngler(ctx, c, T, s, false);
+    }
+    ctx.restore();
+  }
+
+  // Drawn above the fog: anglerfish lures glowing in unrevealed water.
+  function drawGlow(ctx, t, V) {
+    if (!has() || !L.list.length || typeof DFFog === 'undefined') return;
+    ctx.save();
+    worldTransform(ctx, V);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < L.list.length; i++) {
+      const c = L.list[i];
+      if (c.kind !== 'angler' || !onScreen(V, c.cx, c.cy, 200) || visible(c)) continue;
+      const f = DFFog.fogAt ? DFFog.fogAt(c.cx, c.cy) : 1;
+      ctx.globalAlpha = 0.35 + 0.45 * f;
+      drawAngler(ctx, c, L.time, V.scale, true);
+    }
+    ctx.restore();
+  }
+
+  function counts() { const o = {}; L.list.forEach(c => { o[c.kind] = (o[c.kind] || 0) + 1; }); return o; }
+
+  return { L, update, draw, drawGlow, onPing, drainEvents, visible, sync, counts, list: () => L.list };
 })();
 
 /* ==== engine/viewport.js ==== */
@@ -7491,7 +8072,7 @@ const DFView = (() => {
      torpedoes of the chosen type, floating mines and impact flashes.
      =================================================================== */
   const SHIELD_ARCS = [['fore', -45, 45], ['stbd', 45, 135], ['aft', 135, 225], ['port', 225, 315]];
-  /* v0.13 SFC-style shield dissipation: glow, alpha and thickness follow remaining strength; below 30% the arc
+  /* v0.13 directional shield dissipation: glow, alpha and thickness follow remaining strength; below 30% the arc
      flickers (faster as it weakens); at ~0 the arc drops away (returns null). */
   function shieldArcLook(v, t, seed) {
     if (v <= 0.02) return null;
@@ -8178,6 +8759,7 @@ const DFView = (() => {
     if (typeof DFFog !== 'undefined' && typeof DFSim !== 'undefined' && DFSim.isDeployed()) {
       drawFogMask();
       drawVessel(t);   // own sub always visible above the fog
+      if (typeof DFSeaLife !== 'undefined') DFSeaLife.drawGlow(ctx, t, viewApi());   // v0.16 anglerfish lures glow through the fog
     }
     if (typeof DFHud !== 'undefined' && DFHud.drawOverlay) DFHud.drawOverlay(ctx, t, viewApi());
     if (typeof DFSim !== 'undefined' && DFSim.isDeployed()) drawV011Fx(t);
@@ -8561,7 +9143,7 @@ const DFDrydock = (() => {
           '<div class="dd-stage">' +
             '<div class="dd-preview-wrap"><canvas id="ddCanvas"></canvas><div class="dd-preview-label" id="ddPreviewLabel"></div>' +
               '<div class="dd-tap-hint" id="ddTapHint"></div></div>' +
-            '<div class="dd-power-pin"><div class="sec-title">Power Budget <small>Starfleet Command style</small></div><div id="ddPower"></div></div>' +
+            '<div class="dd-power-pin"><div class="sec-title">Power Budget <small>Reactor allocation</small></div><div id="ddPower"></div></div>' +
             '<div class="dd-quick" id="ddQuick"></div>' +
           '</div>' +
           '<div class="dd-controls">' +
@@ -9101,7 +9683,7 @@ const DFDrydock = (() => {
 /* =====================================================================
    DEPTH FINDER — OUTER-EDGE BRIDGE CONSOLE STATE & CONTROLS
    ===================================================================== */
-const GAME_VER = 'v0.15';
+const GAME_VER = 'v0.17';
 
 const DFBridge = (() => {
   const $ = id => document.getElementById(id);
@@ -9353,7 +9935,7 @@ const DFBridge = (() => {
     state.cool.sonar = COOLDOWN.sonar;
     if (deployed()) {
       const sn = DFSim.sim.stats.components.sonar;
-      DFSim.sonarBurst(); DFView.ping({ range: sn.pingRadius, reveal: sn.revealSec }); DFAudio.ping();
+      DFSim.sonarBurst(); DFView.ping({ range: sn.pingRadius, reveal: sn.revealSec }); DFAudio.ping(); if (typeof DFSeaLife !== 'undefined' && deployed()) DFSeaLife.onPing(DFSim.sim.x, DFSim.sim.y, 2500);
       log(sn.name + ' — sweep to ' + sn.pingRadius + ' m, reveal ' + sn.revealSec.toFixed(1) + ' s');
       // v0.11: the active ping reveals hidden seabed resource nodes it sweeps over
       if (typeof DFResources !== 'undefined' && DFResources.revealBySonar) {
@@ -9363,7 +9945,7 @@ const DFBridge = (() => {
       }
       return;
     }
-    DFView.ping(); DFAudio.ping();
+    DFView.ping(); DFAudio.ping(); if (typeof DFSeaLife !== 'undefined' && deployed()) DFSeaLife.onPing(DFSim.sim.x, DFSim.sim.y, 2500);
     log('Active sonar ping — sweep to ' + DF_WEAPONS.sonar_ping.range + ' m');
   }
   function discharge() {
@@ -9481,7 +10063,9 @@ const DFBridge = (() => {
     }
     if (deployed()) {
       if (typeof DFWorld !== 'undefined') DFWorld.update(dt);
-      if (typeof DFFog !== 'undefined') DFFog.update(dt);          // v0.15 fog of war      // v0.14 chunk streaming, patrols, mine fields
+      if (typeof DFFog !== 'undefined') DFFog.update(dt);
+      if (typeof DFSeaLife !== 'undefined') { DFSeaLife.update(dt, DFSim.sim); DFSeaLife.drainEvents().forEach(ev => { if (ev.type === 'jelly_zap') { DFAudio.zap(); log('Brushed a jellyfish - mild static zap' + (ev.shielded ? ' (absorbed by shields)' : ' - hull -1')); } else if (ev.type === 'whale_call') DFAudio.whaleCall(); }); }   // v0.16 sea life
+      if (DFAudio.setEngine) DFAudio.setEngine(DFSim.sim.speed, true);          // v0.15 fog of war      // v0.14 chunk streaming, patrols, mine fields
       if (typeof DFHazards !== 'undefined') DFHazards.before(dt);   // v0.10 snapshot for hazard drag
       DFSim.update(dt);
       if (typeof DFEnemies !== 'undefined') DFEnemies.update(dt);   // v0.06 Atlantis fleet
@@ -10044,6 +10628,14 @@ const DFBridge = (() => {
       updateEnemyContacts(true);
     });
     DFEnemies.on((type, data) => {
+      // v0.16 combat sounds
+      if (type === 'player_hit') { if (data.shield > 0 && !(data.hull > 0)) DFAudio.shieldHit(); else DFAudio.hullHit(); }
+      else if (type === 'enemy_hit') { if (data.shield > 0 && !(data.hull > 0)) DFAudio.shieldHit(); else DFAudio.hullHit(); }
+      else if (type === 'enemy_destroyed' || type === 'player_destroyed') DFAudio.explosion(true);
+      else if (type === 'mine_detonated' || type === 'enemy_mine_detonated') DFAudio.explosion(true);
+      else if (type === 'enemy_fire') DFAudio.torpedoFar();
+      else if (type === 'enemy_sonic' || type === 'sonic_hit') DFAudio.sonic();
+      else if (type === 'torp_intercepted' || type === 'decoy_hit') DFAudio.explosion(false);
       if (type === 'enemy_destroyed') log('Atlantis ' + data.enemy.name + ' destroyed' + (data.source ? ' by ' + data.source : '') + '!');
       else if (type === 'player_hit') log('Hit on ' + data.arc.toUpperCase() + ' by ' + data.source + (data.shield ? ' — shields absorbed ' + Math.round(data.shield) : '') + (data.hull ? ' — hull -' + Math.round(data.hull) : '') + (data.reinforced ? ' (reinforced arc)' : ''), true);
       else if (type === 'player_destroyed') log('HULL BREACH — your submarine has been destroyed!', true);
@@ -10806,6 +11398,7 @@ const DFHud = (() => {
     if (typeof DFHazards !== 'undefined') drawHazards(ctx, t, V);
     if (typeof DFResources !== 'undefined') drawResources(ctx, t, V);
     if (typeof DFHazards !== 'undefined') drawSquids(ctx, t, V);
+    if (typeof DFSeaLife !== 'undefined') { ctx.save(); const d = V.dpr || 1; ctx.setTransform(d, 0, 0, d, 0, 0); DFSeaLife.draw(ctx, t, V); ctx.restore(); }   // v0.16 sea life (under the fog)
     drawFollowReticle(ctx, t, V);
     if (typeof DFFog === 'undefined') drawChevrons(ctx, t, V);   // v0.15: chevrons drawn above the fog
   }
