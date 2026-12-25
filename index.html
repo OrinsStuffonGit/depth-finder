@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   =====================================================================
-  DEPTH FINDER v0.18 — a top-down tactical submarine combat game
+  DEPTH FINDER v0.19 — a top-down tactical submarine combat game
   © 2026 Orin Wells. All rights reserved.
   Depth Finder is free to play for personal, noncommercial use only.
   You may not sell, sublicense, or commercially exploit this game or its
@@ -15,7 +15,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="author" content="Orin Wells">
 <meta name="copyright" content="© 2026 Orin Wells — Free to play for personal, noncommercial use only. All rights reserved.">
-<title>Depth Finder v0.18</title>
+<title>Depth Finder v0.19</title>
 <style>
 /* ==== styles/bridge.css ==== */
 /* =====================================================================
@@ -592,6 +592,70 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .hnode.undisc b { color: #7f939c; }
 .hnode.undisc small { color: #6d838c; font-style: italic; }
 
+/* ==== v0.19: system readouts moved to the top; all action buttons at the bottom
+   (defensive row stacked directly above the offensive row) ==== */
+#topIcons.readoutbar{
+  position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;
+  padding:calc(3px + var(--safe-t)) calc(6px + var(--safe-r)) 3px calc(6px + var(--safe-l));
+  background:linear-gradient(180deg,rgba(4,10,16,.86),rgba(4,10,16,.45) 80%,rgba(4,10,16,0));
+  pointer-events:none;min-height:40px;box-sizing:border-box;
+}
+#topIcons.readoutbar .hud-brand{flex:0 0 auto;margin-right:2px;max-width:none}
+#topIcons.readoutbar #instruments{
+  position:static;left:auto;top:auto;width:auto;flex:1 1 auto;min-width:0;
+  display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 10px;
+  padding:3px 8px;border-radius:10px;
+}
+#topIcons.readoutbar .ins-row{flex:0 1 auto;min-width:0}
+#topIcons.readoutbar .ins-row.hull{flex:1 1 110px;max-width:190px}
+#topIcons.readoutbar .ins-row.sig{flex:0 1 110px;min-width:80px}
+#topIcons.readoutbar .ins-mid{flex:0 0 auto;gap:4px}
+#topIcons.readoutbar #insShield{width:30px;height:30px}
+#topIcons.readoutbar .ins-pw{flex:0 0 auto;flex-direction:row;gap:6px}
+#topIcons.readoutbar .ins-pw .ins-row{gap:3px}
+#topIcons.readoutbar .ins-pw .ibar{width:34px;flex:0 0 34px}
+#topIcons.readoutbar .ins-cr{border-top:0;padding-top:0;white-space:nowrap}
+#topIcons.readoutbar .ins-nav{white-space:nowrap}
+#topIcons.readoutbar .ins-follow, #topIcons.readoutbar .ins-hazard{margin-top:0;white-space:nowrap}
+#bridge[data-ministrip] #topIcons.readoutbar #instruments{top:auto}
+
+.iconbar.def{
+  bottom:calc(66px + var(--safe-b));padding-top:3px;padding-bottom:3px;
+  border-top:1px solid rgba(53,224,208,.28);
+  background:linear-gradient(180deg,rgba(4,10,16,0),rgba(4,14,22,.62) 30%,rgba(4,14,22,.62));
+}
+.iconbar.bottom{
+  padding-bottom:calc(12px + var(--safe-b));
+  border-top:1px solid rgba(244,184,68,.35);
+}
+.iconbar.def .iconbtn{height:50px;border-color:#2a6f8a}
+.ministrip.top, .ministrip.bottom{top:auto;bottom:calc(128px + var(--safe-b))}
+#btnBuildDerrick{bottom:calc(132px + var(--safe-b))}
+.camfollow{bottom:calc(136px + var(--safe-b))}
+.iconbtn.cloaked, .mbtn.cloaked{opacity:.38;filter:grayscale(.7);border-style:dashed}
+
+@media (max-width:560px){
+  #topIcons.readoutbar{gap:5px;align-items:flex-start}
+  #topIcons.readoutbar .hud-brand{display:flex}
+  #topIcons.readoutbar .hud-brand b{font-size:9px;letter-spacing:.1em}
+  #topIcons.readoutbar .hud-brand em{display:none}
+  #topIcons.readoutbar #instruments{gap:2px 7px;font-size:8.5px;padding:2px 5px}
+  #topIcons.readoutbar .ins-row.hull{flex:1 1 80px;max-width:130px}
+  #topIcons.readoutbar .ins-row small{width:auto}
+  #topIcons.readoutbar #insShield{width:24px;height:24px}
+  #topIcons.readoutbar .ins-pw .ibar{width:22px;flex-basis:22px}
+  .iconbar.def .iconbtn, .iconbar.bottom .iconbtn{height:48px}
+  .iconbar.def .iconbtn .ic, .iconbar.bottom .iconbtn .ic{width:26px;height:26px}
+  .iconbar.def{bottom:calc(64px + var(--safe-b))}
+  .ministrip.top, .ministrip.bottom{bottom:calc(122px + var(--safe-b))}
+}
+@media (max-height:480px){
+  .iconbar.def .iconbtn, .iconbar.bottom .iconbtn{height:44px;min-height:44px}
+  .iconbar.def{bottom:calc(58px + var(--safe-b))}
+  .ministrip.top, .ministrip.bottom{bottom:calc(112px + var(--safe-b))}
+  #topIcons.readoutbar #insShield{width:22px;height:22px}
+}
+
 /* ==== styles/drydock.css ==== */
 /* =====================================================================
    DEPTH FINDER v0.04 — PHONE-READY CHUNKY DRYDOCK / SUB BUILDER
@@ -817,7 +881,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
   <!-- ================= COMPACT TOP HUD STRIP ================= -->
   <header id="topbar">
     <div class="hud-title">
-      <span class="brand">DEPTH FINDER</span><span class="ver">v0.18</span>
+      <span class="brand">DEPTH FINDER</span><span class="ver">v0.19</span>
       <span class="vessel" id="vesselName">NO VESSEL</span>
     </div>
     <button class="power-pill idle" id="powerHud" data-open="power" aria-controls="drawer-power" aria-expanded="false" title="Reactor output vs. active power draw — tap for POWER options">
@@ -4092,6 +4156,7 @@ const DFSim = (() => {
     return sim;
   }
 
+  const STEALTH_SPEED_CAP = 0.75;          // v0.19: cloaked subs run at most 3/4 of top speed
   const REV_FRAC = 0.35;                   // v0.12: reverse (astern) tops out at 35% of forward top speed
   function revSpeed() { return (sim.stats ? sim.stats.topSpeed : 32) * REV_FRAC; }
   function setThrottle(kts) {
@@ -4364,10 +4429,13 @@ const DFSim = (() => {
     if (!rev && sim.target && distTarget < 20) desired = 0;
     if (!rev && sim.target && Math.abs(diff) > 100 && distTarget < st.hullRadius * 3) desired = Math.min(desired, st.topSpeed * 0.3);
     if (sim.evasive && desired > 0) desired *= EVASIVE.speedMul;   // v0.13 evasive maneuvers: small speed cost
+    // v0.19: stealth cloak caps speed at 3/4 of normal top speed
+    if (sim.stealthOn && desired > st.topSpeed * STEALTH_SPEED_CAP) desired = st.topSpeed * STEALTH_SPEED_CAP;
     sim.evadePhase = (sim.evadePhase || 0) + dt;
     const accel = 4.5 * (sim.reefEsc ? REEF_ESCAPE.accelMul : 1) * dt;   // v0.13 reef escape: engines answer faster
     if (sim.speed < desired) sim.speed = Math.min(desired, sim.speed + accel * 1.2);
     else sim.speed = Math.max(desired, sim.speed - accel * 1.6);
+    if (sim.stealthOn && sim.speed > st.topSpeed * STEALTH_SPEED_CAP) sim.speed = Math.max(st.topSpeed * STEALTH_SPEED_CAP, sim.speed - accel * 3);   // v0.19 cloak cap
 
     const hr = sim.heading * Math.PI / 180;
     const mps = sim.speed * KTS_TO_MPS;
@@ -4447,6 +4515,7 @@ const DFSim = (() => {
     // ---- torpedoes ----
     for (let i = sim.torpedoes.length - 1; i >= 0; i--) {
       const tp = sim.torpedoes[i];
+      guideTorpedo(tp, dt);   // v0.19 tracking torpedoes steer toward their locked target
       const a = tp.heading * Math.PI / 180;
       tp.x += Math.sin(a) * tp.speed * dt; tp.y += -Math.cos(a) * tp.speed * dt;
       tp.travelled += tp.speed * dt; tp.age += dt;
@@ -4512,6 +4581,29 @@ const DFSim = (() => {
     addBurst(tp.burstMW, tp.burstSec);
     breakStealth('torpedo');   // v0.14
     return t;
+  }
+
+  // v0.19: smooth turn-rate homing toward the locked target's live position.
+  const TORP_TURN_RATE = 150;   // degrees per second
+  function lockPos(L) {
+    if (!L) return null;
+    if (L.gone || L.alive === false || L.state === 'gone' || L.state === 'dead' || L.state === 'retreat' || L.destroyed) return null;
+    const x = (typeof L.cx === 'number') ? L.cx : L.x;
+    const y = (typeof L.cy === 'number') ? L.cy : L.y;
+    if (!isFinite(x) || !isFinite(y)) return null;
+    return { x, y };
+  }
+  function guideTorpedo(tp, dt) {
+    if (!tp.lock) return;
+    const p = lockPos(tp.lock);
+    if (!p) { tp.lock = null; return; }
+    if (!isFinite(tp.heading)) tp.heading = 0;
+    const want = Math.atan2(p.x - tp.x, -(p.y - tp.y)) * 180 / Math.PI;
+    let diff = ((want - tp.heading + 540) % 360) - 180;
+    if (!isFinite(diff)) return;
+    const mx = TORP_TURN_RATE * dt;
+    if (diff > mx) diff = mx; else if (diff < -mx) diff = -mx;
+    tp.heading = (tp.heading + diff + 360) % 360;
   }
 
   function dropMine() {
@@ -6595,6 +6687,29 @@ const DFHazards = (() => {
   /* ---------------- squids ---------------- */
   function updateSquid(q, dt, list) {
     if (q.hitFlash > 0) q.hitFlash -= dt;
+    // v0.19: pending sonar reaction (wavefront travel time)
+    if (q.pingWait != null) {
+      q.pingWait -= dt;
+      if (q.pingWait <= 0) {
+        q.pingWait = null;
+        if (q.state !== 'gone' && q.state !== 'retreat') startSquidFlee(q);
+      }
+    }
+    if (q.state === 'flee') {
+      q.fleeT -= dt;
+      let dx = q.x - q.fleeX, dy = q.y - q.fleeY, d = Math.hypot(dx, dy);
+      if (d < 1) { dx = q.fleeDX || 0; dy = q.fleeDY == null ? -1 : q.fleeDY; d = Math.hypot(dx, dy) || 1; }
+      const sp = SQUID_FLEE.speed * (q.fleeT < 1.5 ? Math.max(0.35, q.fleeT / 1.5) : 1);
+      q.x += dx / d * sp * dt; q.y += dy / d * sp * dt;
+      // swim tail-first away from the ping: tentacles (drawn forward) trail behind
+      const want = Math.atan2(-dx, dy);
+      const curDeg = (q.heading || 0) * 180 / Math.PI;
+      let hd = ((want - curDeg + 540) % 360) - 180;
+      const mx = 220 * dt; if (hd > mx) hd = mx; if (hd < -mx) hd = -mx;
+      q.heading = ((curDeg + hd + 360) % 360) * Math.PI / 180;
+      if (q.fleeT <= 0) { q.state = 'lurk'; q.fleeT = 0; emit('squid_calm', { squid: q }); }
+      return;
+    }
     if (q.state === 'retreat') {
       // ink and sink away toward the lair, then hide until respawn
       q.inkT = Math.max(0, q.inkT - dt);
@@ -6760,11 +6875,36 @@ const DFHazards = (() => {
     });
     return n;
   }
+  /* v0.19: an active sonar ping startles giant squids. When the wavefront reaches a squid it
+     turns and swims away from the ping origin at a brisk pace for a few seconds (still visible,
+     never vanishing), then calms down and drifts back toward its lair. */
+  const SQUID_FLEE = { speed: 62, secs: 6.5, pingSpeed: 900 };
+  function onSonar(x, y, range) {
+    let n = 0;
+    H.squids.forEach(q => {
+      if (q.state === 'gone' || q.state === 'retreat') return;
+      const d = Math.hypot(q.x - x, q.y - y);
+      if (d > (range || 2400) + 80) return;
+      q.pingWait = d / SQUID_FLEE.pingSpeed;
+      q.pingX = x; q.pingY = y;
+      n++;
+    });
+    return n;
+  }
+  function startSquidFlee(q) {
+    if (q.victim) releaseVictim(q);
+    q.state = 'flee'; q.fleeT = SQUID_FLEE.secs; q.stunT = 0;
+    q.fleeX = q.pingX; q.fleeY = q.pingY;
+    let dx = q.x - q.fleeX, dy = q.y - q.fleeY;
+    if (Math.hypot(dx, dy) < 1) { dx = Math.sin(q.heading || 0); dy = -Math.cos(q.heading || 0); }
+    q.fleeDX = dx; q.fleeDY = dy;
+    emit('squid_flee', { squid: q });
+  }
   function activeSquids() { return H.squids.filter(q => q.state !== 'gone' && q.state !== 'retreat'); }
 
   return {
     H, placeHazards, reset, makeSquid, before, after, onDischarge, playerAlerts, inKelp, whirlAt, hitSquid,
-    sonicRepel, activeSquids,
+    sonicRepel, activeSquids, onSonar,
     on(fn) { listeners.push(fn); }
   };
 })();
@@ -7258,6 +7398,7 @@ const DFObstacles = (() => {
 const DFDyn = (() => {
   const HP = { fish: 10, manta: 16, turtle: 22, jelly: 6, whale: 60, eel: 12, angler: 10 };
   const RAD = { fish: 55, manta: 42, turtle: 30, jelly: 26, whale: 110, eel: 30, angler: 28 };
+  const RP = { fish: 3, manta: 6, turtle: 5, jelly: 4, whale: 15, eel: 5, angler: 7 };   // v0.19 research points per collected specimen
   const CR = { fish: 4, manta: 8, turtle: 7, jelly: 5, whale: 20, eel: 6, angler: 9 };
   const NAMES = { fish: 'fish school', manta: 'manta ray', turtle: 'sea turtle', jelly: 'jellyfish', whale: 'giant whale', eel: 'reef eel', angler: 'anglerfish' };
   const D = { fx: [], seenSonic: new WeakSet(), seenDis: new WeakSet(), collected: 0, knocked: 0 };
@@ -7391,7 +7532,7 @@ const DFDyn = (() => {
       for (let i = arr.length - 1; i >= 0; i--) {
         const tp = arr[i];
         // lock-on: steer toward the locked creature / enemy
-        if (!enemy && tp.lock) {
+        if (false && !enemy && tp.lock) {   // v0.19: homing now runs in DFSim.update before the torpedo moves
           const L = tp.lock;
           const gone = L.gone || (L.alive === false) || (L.cx == null && !isFinite(L.x));
           if (gone) tp.lock = null;
@@ -7496,7 +7637,9 @@ const DFDyn = (() => {
     if (typeof DFResources !== 'undefined' && DFResources.addCredits) DFResources.addCredits(cr);
     if (DFSim.releaseHarpoon) DFSim.releaseHarpoon();
     bubble(c.cx, c.cy, false);
-    emit('specimen_collected', { creature: c, label: label(c), credits: cr });
+    const rp = RP[c.kind] || 4;
+    D.researchPoints = (D.researchPoints || 0) + rp;
+    emit('specimen_collected', { creature: c, label: label(c), credits: cr, rp });
     return cr;
   }
 
@@ -7549,9 +7692,9 @@ const DFDyn = (() => {
 
   const logs = [];
   listeners.push((type, d) => { if (type === 'creature_ko') logs.push([(d.label[0].toUpperCase() + d.label.slice(1)) + ' knocked out by ' + d.source + ' — drifts off in a burst of bubbles', false]);
-    else if (type === 'specimen_collected') logs.push(['Specimen collected: ' + d.label + ' (+' + d.credits + ' CR)', false]); });
+    else if (type === 'specimen_collected') logs.push(['Specimen collected: ' + d.label + ' (+' + d.credits + ' CR, +' + (d.rp || 0) + ' RP)', false]); });
   function drainLogs() { if (typeof DFBridge === 'undefined' || !DFBridge.log) { logs.length = 0; return; } logs.splice(0).forEach(l => DFBridge.log(l[0], l[1])); }
-  return { drainLogs, D, HP, RAD, CR, update, draw, creatureAt, creatureStep, damage, collect, blastCreatures, dodge, radius, label, prep,
+  return { researchPoints() { return D.researchPoints || 0; }, drainLogs, D, HP, RAD, RP, CR, update, draw, creatureAt, creatureStep, damage, collect, blastCreatures, dodge, radius, label, prep,
     on(fn) { listeners.push(fn); } };
 })();
 
@@ -10116,7 +10259,7 @@ const DFDrydock = (() => {
 /* =====================================================================
    DEPTH FINDER — OUTER-EDGE BRIDGE CONSOLE STATE & CONTROLS
    ===================================================================== */
-const GAME_VER = 'v0.18';
+const GAME_VER = 'v0.19';
 
 const DFBridge = (() => {
   const $ = id => document.getElementById(id);
@@ -10363,12 +10506,15 @@ const DFBridge = (() => {
 
   // ---------------- Sensors / weapons ----------------
   function sonar() {
+    // v0.19: active sonar gives the sub away, so it cannot be used while the stealth cloak is on
+    if (deployed() && DFSim.sim.stealthOn) { DFAudio.click(); log('Sonar unavailable while cloaked', true); return; }
     if (state.cool.sonar > 0) { log('Sonar recharging…', true); return; }
     if (deployed() && DFSim.fitted && !DFSim.fitted('sonar')) { DFAudio.click(); log('No sonar system fitted — fit one in the Drydock (SYSTEMS).', true); return; }
     state.cool.sonar = COOLDOWN.sonar;
     if (deployed()) {
       const sn = DFSim.sim.stats.components.sonar;
       DFSim.sonarBurst(); DFView.ping({ range: sn.pingRadius, reveal: sn.revealSec }); DFAudio.ping(); if (typeof DFSeaLife !== 'undefined' && deployed()) DFSeaLife.onPing(DFSim.sim.x, DFSim.sim.y, 2500);
+      if (typeof DFHazards !== 'undefined' && DFHazards.onSonar) DFHazards.onSonar(DFSim.sim.x, DFSim.sim.y, sn.pingRadius);   // v0.19 squids flee the ping
       log(sn.name + ' — sweep to ' + sn.pingRadius + ' m, reveal ' + sn.revealSec.toFixed(1) + ' s');
       // v0.11: the active ping reveals hidden seabed resource nodes it sweeps over
       if (typeof DFResources !== 'undefined' && DFResources.revealBySonar) {
@@ -11081,7 +11227,7 @@ const DFBridge = (() => {
     updateEnemyContacts(true);
   }
 
-  return { init, state, log, launchBuild, smartClickThrottle, setReverse, isReverse() { return reverseOn; }, setSpeed, mineFabSeconds, updateMineFab, setDrawer, toggleDrawer, closeDrawer, getOpenDrawer, clearWaypointMarker, setThrottleLimit };
+  return { init, state, log, launchBuild, smartClickThrottle, setReverse, isReverse() { return reverseOn; }, setSpeed, mineFabSeconds, updateMineFab, setDrawer, toggleDrawer, closeDrawer, getOpenDrawer, clearWaypointMarker, setThrottleLimit, sonar };
 })();
 
 if (typeof document !== 'undefined' && document.getElementById('bridge')) {
@@ -11213,12 +11359,9 @@ const DFHud = (() => {
     const wrap = document.createElement('div');
     wrap.id = 'hud7';
     wrap.innerHTML =
-      '<div id="topIcons" class="iconbar top" role="toolbar" aria-label="Defense and utility">' +
+      '<div id="topIcons" class="readoutbar" role="region" aria-label="System readouts">' +
         '<span class="hud-brand"><b>DEPTH FINDER</b><i>' + (typeof GAME_VER !== 'undefined' ? GAME_VER : '') + '</i><em id="hudVessel">NO VESSEL</em></span>' +
-        TOP.map(d => iconBtn(d, 'def')).join('') +
-      '</div>' +
-      '<div id="miniTop" class="ministrip top" aria-hidden="true"></div>' +
-      '<div id="instruments" aria-label="Submarine instruments">' +
+        '<div id="instruments" aria-label="Submarine instruments">' +
         '<div class="ins-row hull"><small>HULL</small><span class="ibar"><i id="insHull"></i></span><b id="insHullT">—</b></div>' +
         '<div class="ins-mid"><svg id="insShield" viewBox="0 0 60 60" aria-label="4-arc shield ring">' +
           '<circle cx="30" cy="30" r="9" fill="#0b1a26" stroke="#2a3642"/>' +
@@ -11234,6 +11377,8 @@ const DFHud = (() => {
         '<div class="ins-follow" id="insFollow" hidden></div>' +
         '<div class="ins-hazard" id="insHazard" hidden></div>' +
       '</div>' +
+      '</div>' +
+      '<div id="miniTop" class="ministrip top" aria-hidden="true"></div>' +
       '<div id="telegraph" aria-label="Engine telegraph throttle">' +
         '<div class="tg-read" id="tgRead">0 kt</div>' +
         '<div class="tg-track" id="tgTrack" role="slider" aria-label="Throttle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">' +
@@ -11247,6 +11392,7 @@ const DFHud = (() => {
       '<button id="btnBuildDerrick" hidden><b>DEPLOY HARVESTER</b><small id="buildDerrickSub">RESOURCE IN RANGE</small></button>' +
       '<button id="btnCamFollow" class="camfollow" hidden aria-label="Resume camera follow">⌖ FOLLOW</button>' +
       '<div id="miniBottom" class="ministrip bottom" aria-hidden="true"></div>' +
+      '<div id="defIcons" class="iconbar def" role="toolbar" aria-label="Defense and utility">' + TOP.map(d => iconBtn(d, 'def')).join('') + '</div>' +
       '<div id="bottomIcons" class="iconbar bottom" role="toolbar" aria-label="Attack weapons">' + BOTTOM.map(d => iconBtn(d, 'atk')).join('') + '</div>';
     bridge.appendChild(wrap);
   }
@@ -11712,7 +11858,11 @@ const DFHud = (() => {
       document.querySelector('.iconbtn[data-icon="divers"]').classList.toggle('active', !!S.diversOn);
       const evb = document.querySelector('.iconbtn[data-icon="evasive"]'); if (evb) evb.classList.toggle('active', !!S.evasive);
       document.querySelectorAll('[data-evasive]').forEach(b => { b.textContent = S.evasive ? 'EVASIVE: ON' : 'EVASIVE: OFF'; b.classList.toggle('on', !!S.evasive); });
-      badge('sonar', bs.cool.sonar > 0 ? Math.ceil(bs.cool.sonar) + 's' : '');
+      // v0.19: sonar is unavailable while the stealth cloak is on
+      const snb = document.querySelector('.iconbtn[data-icon="sonar"]');
+      if (snb) { snb.classList.toggle('cloaked', !!S.stealthOn); snb.setAttribute('aria-disabled', S.stealthOn ? 'true' : 'false'); }
+      document.querySelectorAll('[data-click="btnSonar"]').forEach(b => b.classList.toggle('cloaked', !!S.stealthOn));
+      badge('sonar', S.stealthOn ? 'CLOAK' : (bs.cool.sonar > 0 ? Math.ceil(bs.cool.sonar) + 's' : ''), S.stealthOn ? 'warn' : '');
       cd('sonar', bs.cool.sonar / 6);
       badge('decoy', String(S.decoyAmmo), S.decoyAmmo ? '' : 'warn');
       const b = DFSim.currentDraw();
@@ -11744,13 +11894,14 @@ const DFHud = (() => {
       setW($('insSig'), 100 * sig);
       setText($('insSigT'), Math.round(sig * 100) + '%');
       const hdg = String(Math.round(S.heading) % 360).padStart(3, '0');
-      setText($('insNav'), 'HDG ' + hdg + '° · SPD ' + Math.round(S.speed) + ' kt · D ' + ($('depthVal') ? $('depthVal').textContent : '420 m'));
+      setText($('insNav'), 'HDG ' + hdg + '° · SPD ' + Math.round(S.speed) + ' kt' + (S.stealthOn ? ' (CLOAK ¾)' : '') + ' · D ' + ($('depthVal') ? $('depthVal').textContent : '420 m'));
     }
     // ---- credits ----
     if (typeof DFResources !== 'undefined') {
       const cr = Math.floor(DFResources.getCredits());
       const el = $('insCredits');
-      setText(el, 'CR ' + cr + ' · HARVESTERS ' + DFResources.activeDerricks());
+      const rp = (typeof DFDyn !== 'undefined' && DFDyn.researchPoints) ? DFDyn.researchPoints() : 0;
+      setText(el, 'CR ' + cr + ' · RP ' + rp + ' · HARV ' + DFResources.activeDerricks());
       if (lastCredits >= 0 && cr > lastCredits) creditPulseUntil = performance.now() + 500;
       lastCredits = cr;
       if (el) el.classList.toggle('pulse', performance.now() < creditPulseUntil);
