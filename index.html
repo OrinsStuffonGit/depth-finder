@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   =====================================================================
-  DEPTH FINDER v0.19 — a top-down tactical submarine combat game
+  DEPTH FINDER v0.23 — a top-down tactical submarine combat game
   © 2026 Orin Wells. All rights reserved.
   Depth Finder is free to play for personal, noncommercial use only.
   You may not sell, sublicense, or commercially exploit this game or its
@@ -15,7 +15,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="author" content="Orin Wells">
 <meta name="copyright" content="© 2026 Orin Wells — Free to play for personal, noncommercial use only. All rights reserved.">
-<title>Depth Finder v0.19</title>
+<title>Depth Finder v0.23</title>
 <style>
 /* ==== styles/bridge.css ==== */
 /* =====================================================================
@@ -656,6 +656,104 @@ input,textarea{-webkit-user-select:text;user-select:text}
   #topIcons.readoutbar #insShield{width:22px;height:22px}
 }
 
+/* ==== v0.20 Boss Readout Bar & Collapsible Mini-Map / Compass (Phone-First) ==== */
+.bossbar{
+  position:fixed;left:50%;top:calc(52px + var(--safe-t));transform:translateX(-50%);z-index:26;
+  width:min(340px,calc(100vw - 130px));padding:5px 10px 6px;border-radius:10px;
+  background:rgba(14,10,18,.88);border:1px solid rgba(255,108,82,.72);
+  box-shadow:0 4px 18px rgba(0,0,0,.55),0 0 12px rgba(255,90,74,.22);
+  pointer-events:none;font:10px Consolas,monospace;color:#ffe6dd;
+}
+.boss-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px}
+.boss-head b{font-size:10.5px;letter-spacing:.08em;color:#ffd266;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.boss-head span{font-size:9.5px;color:#ffb4a4;flex:none}
+.boss-bars{display:flex;flex-direction:column;gap:3px}
+.boss-track{position:relative;height:7px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+.boss-track i{display:block;height:100%;width:100%;transition:width .18s linear}
+.boss-track.shd i{background:linear-gradient(90deg,#3fc7ff,#7fffe8)}
+.boss-track.hull i{background:linear-gradient(90deg,#ff5a4a,#ffae54)}
+.boss-track span{position:absolute;right:4px;top:-1px;font-size:7.5px;font-weight:bold;color:rgba(255,255,255,.85);text-shadow:0 1px 2px #000}
+
+.minimap-wrap{
+  position:fixed;left:calc(8px + var(--safe-l));top:calc(54px + var(--safe-t));z-index:25;
+  display:flex;flex-direction:column;align-items:flex-start;gap:5px;pointer-events:auto;
+}
+.minimap-toggle{
+  padding:5px 10px;border-radius:16px;border:1px solid rgba(53,224,208,.55);
+  background:rgba(6,20,30,.86);color:#9ff6ee;font:bold 10px Consolas,monospace;letter-spacing:.06em;
+  cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45);min-height:30px;
+}
+.minimap-toggle:active{transform:scale(.96)}
+.minimap-panel{
+  padding:5px;border-radius:14px;background:rgba(4,14,22,.88);border:1px solid rgba(53,224,208,.45);
+  box-shadow:0 6px 20px rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;gap:3px;
+}
+.minimap-panel[hidden]{display:none}
+#minimapCanvas{display:block;width:148px;height:148px;border-radius:50%}
+.minimap-foot{font:bold 9px Consolas,monospace;color:#8fe8e0;letter-spacing:.07em}
+.iconbtn.unfitted{opacity:.52}
+
+@media (max-width:560px){
+  .bossbar{top:calc(48px + var(--safe-t));width:min(240px,calc(100vw - 118px));padding:4px 8px}
+  .minimap-wrap{top:calc(50px + var(--safe-t))}
+  .minimap-toggle{padding:4px 8px;font-size:9.5px;min-height:28px}
+  #minimapCanvas{width:124px;height:124px}
+}
+
+/* ==== v0.21 Depth Layer Ascend Pill, Drop-Off Rim Toast & Victory Banner (Phone-First) ==== */
+.nav-pills{display:flex;align-items:center;gap:6px}
+.ascend-btn{
+  padding:5px 10px;border-radius:16px;border:1px solid rgba(255,210,102,.7);
+  background:rgba(28,22,8,.88);color:#ffe27a;font:bold 10px Consolas,monospace;letter-spacing:.06em;
+  cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45);min-height:30px;
+}
+.ascend-btn:active{transform:scale(.96)}
+.ascend-btn[hidden]{display:none}
+
+.rim-toast{
+  position:fixed;left:50%;bottom:calc(132px + var(--safe-b));transform:translateX(-50%);z-index:28;
+  max-width:min(380px,calc(100vw - 24px));padding:7px 12px;border-radius:10px;
+  background:rgba(28,12,10,.92);border:1px solid rgba(255,140,82,.82);
+  color:#ffe5d6;font:bold 10.5px Consolas,monospace;text-align:center;line-height:1.3;
+  box-shadow:0 4px 18px rgba(0,0,0,.6);pointer-events:none;
+}
+.rim-toast[hidden]{display:none}
+
+.victory-banner{
+  position:fixed;left:50%;top:calc(58px + var(--safe-t));transform:translateX(-50%);z-index:29;
+  max-width:min(360px,calc(100vw - 24px));padding:10px 16px;border-radius:12px;
+  background:linear-gradient(135deg,rgba(10,36,48,.96),rgba(28,22,8,.96));
+  border:2px solid #ffd266;box-shadow:0 6px 26px rgba(0,0,0,.7),0 0 18px rgba(255,210,102,.35);
+  display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;text-align:center;
+}
+.victory-banner[hidden]{display:none}
+.victory-banner b{font:bold 13px Consolas,monospace;color:#ffe27a;letter-spacing:.08em}
+.victory-banner small{font:10.5px Consolas,monospace;color:#c8fff4}
+
+@media (max-width:560px){
+  .ascend-btn{padding:4px 8px;font-size:9.5px;min-height:28px}
+  .rim-toast{bottom:calc(126px + var(--safe-b));font-size:10px;padding:6px 10px}
+}
+
+/* v0.22 Home Dock button + prominent pressure-limit banner */
+.dock-btn{
+  padding:6px 11px;border-radius:16px;border:1px solid rgba(93,255,194,.8);
+  background:rgba(6,36,34,.92);color:#b8ffe8;font:bold 11px Consolas,monospace;letter-spacing:.04em;
+  cursor:pointer;min-height:34px;box-shadow:0 2px 10px rgba(0,0,0,.45);
+}
+.dock-btn[hidden]{display:none}
+.rim-toast.pressure-banner{
+  top:calc(86px + var(--safe-t));bottom:auto;
+  max-width:min(420px,calc(100vw - 20px));padding:10px 14px;border-radius:12px;
+  background:rgba(42,10,8,.94);border:2px solid #ffb15a;
+  color:#ffe7c8;font:bold 13px Consolas,monospace;line-height:1.35;
+  box-shadow:0 6px 22px rgba(0,0,0,.65),0 0 16px rgba(255,120,60,.35);
+}
+@media (max-width:560px){
+  .dock-btn{padding:5px 8px;font-size:10px;min-height:32px}
+  .rim-toast.pressure-banner{top:calc(78px + var(--safe-t));font-size:12px;padding:8px 10px}
+}
+
 /* ==== styles/drydock.css ==== */
 /* =====================================================================
    DEPTH FINDER v0.04 — PHONE-READY CHUNKY DRYDOCK / SUB BUILDER
@@ -873,6 +971,27 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .dd-sys-head small { margin-left: 0; }
 .dd-drag-ghost{position:fixed;z-index:9999;pointer-events:none;display:none;padding:8px 12px;border-radius:10px;background:rgba(8,30,40,.92);border:2px solid #35e0d0;color:#d8fffa;font:bold 13px Consolas,monospace}
 
+/* ==== v0.20 Progressive Tier 1/2/3 Icons & CR Upgrade Pills (Phone-First) ==== */
+.dd-tier-top .dd-tic{width:22px;height:22px;color:#8adce6}
+.dd-tier-top .dd-tic.t2{color:#6ae8ff}
+.dd-tier-top .dd-tic.t3{color:#ffd866;filter:drop-shadow(0 0 3px rgba(255,216,102,.35))}
+.dd-tier.on .dd-tic{color:#ffffff}
+.dd-tier.locked{border-style:dashed;border-color:rgba(244,184,68,.55)}
+.dd-cost{
+  display:inline-block;margin-top:2px;padding:1px 6px;border-radius:8px;
+  font:bold 9px Consolas,monospace;letter-spacing:.04em;
+  background:rgba(244,184,68,.2);color:#ffd870;border:1px solid rgba(244,184,68,.5);
+}
+.dd-cost.owned{background:rgba(79,224,184,.18);color:#7fffe0;border-color:rgba(79,224,184,.45)}
+@media (max-width:560px){
+  .dd-tier{min-height:54px;padding:6px 4px}
+  .dd-tier-top .dd-tic{width:20px;height:20px}
+}
+
+.dd-fit-actions { display: flex; gap: 6px; margin: 8px 0 4px; }
+.dd-fit-actions .tbtn { flex: 1; min-height: 36px; font-size: 11px; }
+.dd-stk-list .dd-stk small { display: block; line-height: 1.25; }
+
 </style>
 </head>
 <body>
@@ -881,7 +1000,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
   <!-- ================= COMPACT TOP HUD STRIP ================= -->
   <header id="topbar">
     <div class="hud-title">
-      <span class="brand">DEPTH FINDER</span><span class="ver">v0.19</span>
+      <span class="brand">DEPTH FINDER</span><span class="ver">v0.23</span>
       <span class="vessel" id="vesselName">NO VESSEL</span>
     </div>
     <button class="power-pill idle" id="powerHud" data-open="power" aria-controls="drawer-power" aria-expanded="false" title="Reactor output vs. active power draw — tap for POWER options">
@@ -1167,6 +1286,148 @@ input,textarea{-webkit-user-select:text;user-select:text}
   <div id="footer">© 2026 Orin Wells · Depth Finder — Free to play for personal, noncommercial use only. All rights reserved.</div>
 </div>
 <script>
+/* ==== data/depth_layers.js ==== */
+/* =====================================================================
+   DEPTH FINDER v0.21 — FOUR-LAYER DROP-OFF DEPTH SYSTEM
+   ---------------------------------------------------------------------
+   Layer 1: The Shallows      (0–400 m,   Base Hull T0)
+   Layer 2: Twilight Shelf    (400–1200 m, Pressure Refit Mk I  T1)
+   Layer 3: Abyssal Trench    (1200–3000 m, Pressure Refit Mk II T2)
+   Layer 4: The Hadal Black   (3000–6000 m, Hadal Shell Mk III  T3, Final Boss)
+   Pure data & math (no DOM) so Node tests and all sim modules share it.
+   ===================================================================== */
+const DF_DEPTH_LAYERS = {
+  1: {
+    id: 1, name: 'The Shallows', short: 'L1 · SHALLOWS',
+    depthMin: 0, depthMax: 400, depthM: 240, depthLabel: '240 m',
+    reqPressureTier: 0, reqRefitName: 'Base Hull',
+    dropoffRadius: 1750, hasDropoff: true, arenaWall: false,
+    crMul: 1.0, rpMul: 1.0, bonusRP: 0,
+    aggroMul: 0.48, safeRadius: 1150,
+    waterTint: 'rgba(18,120,152,0.14)', rimDark: 'rgba(2,12,24,0.86)', rimEdge: '#35e0d0',
+    biolum: false, hadalDark: false, squids: false, aggressiveAnglers: false, bossLayer: false,
+    harvestLabels: {
+      oil_seep: { site: 'Coral Ore Deposit', short: 'CORAL ORE' },
+      uranium_vein: { site: 'Scrap Cache', short: 'SCRAP CACHE' },
+      heavy_water_pool: { site: 'Reef Mineral Vent', short: 'REEF MINERAL' }
+    },
+    enemyPool: ['atlantis_scout', 'stingray'],
+    creatures: ['fish', 'turtle', 'manta', 'whale']
+  },
+  2: {
+    id: 2, name: 'Twilight Shelf', short: 'L2 · TWILIGHT',
+    depthMin: 400, depthMax: 1200, depthM: 820, depthLabel: '820 m',
+    reqPressureTier: 1, reqRefitName: 'Pressure Refit Mk I',
+    dropoffRadius: 1850, hasDropoff: true, arenaWall: false,
+    crMul: 2.0, rpMul: 1.75, bonusRP: 2,
+    aggroMul: 0.78, safeRadius: 850,
+    waterTint: 'rgba(10,24,78,0.34)', rimDark: 'rgba(3,6,22,0.92)', rimEdge: '#5aa8ff',
+    biolum: false, hadalDark: false, squids: true, aggressiveAnglers: false, bossLayer: false,
+    harvestLabels: {
+      oil_seep: { site: 'Cobalt Vein', short: 'COBALT VEIN' },
+      uranium_vein: { site: 'Deep Salvage Vault', short: 'DEEP SALVAGE' },
+      heavy_water_pool: { site: 'Twilight Brine Pool', short: 'BRINE POOL' }
+    },
+    enemyPool: ['atlantis_minelayer', 'atlantis_scout', 'reef_shark', 'barracuda'],
+    creatures: ['fish', 'manta', 'jelly', 'eel', 'whale']
+  },
+  3: {
+    id: 3, name: 'Abyssal Trench', short: 'L3 · ABYSSAL',
+    depthMin: 1200, depthMax: 3000, depthM: 2150, depthLabel: '2,150 m',
+    reqPressureTier: 2, reqRefitName: 'Pressure Refit Mk II',
+    dropoffRadius: 1950, hasDropoff: true, arenaWall: false,
+    crMul: 3.5, rpMul: 2.8, bonusRP: 8,
+    aggroMul: 0.96, safeRadius: 750,
+    waterTint: 'rgba(20,8,48,0.52)', rimDark: 'rgba(4,1,12,0.95)', rimEdge: '#b08cff',
+    biolum: true, hadalDark: false, squids: true, aggressiveAnglers: true, bossLayer: false,
+    harvestLabels: {
+      oil_seep: { site: 'Bioluminescent Core', short: 'BIOLUM CORE' },
+      uranium_vein: { site: 'Ancient Relic Cache', short: 'RELIC CACHE' },
+      heavy_water_pool: { site: 'Abyssal Crystal Seam', short: 'ABYSS CRYSTAL' }
+    },
+    enemyPool: ['atlantis_shield_cruiser', 'atlantis_minelayer', 'orca', 'hammerhead'],
+    creatures: ['angler', 'jelly', 'eel', 'whale']
+  },
+  4: {
+    id: 4, name: 'The Hadal Black', short: 'L4 · HADAL BLACK',
+    depthMin: 3000, depthMax: 6000, depthM: 4800, depthLabel: '4,800 m',
+    reqPressureTier: 3, reqRefitName: 'Hadal Shell Mk III',
+    dropoffRadius: 1800, hasDropoff: false, arenaWall: true,
+    crMul: 5.0, rpMul: 4.0, bonusRP: 20,
+    aggroMul: 1.0, safeRadius: 650,
+    waterTint: 'rgba(1,2,6,0.88)', rimDark: 'rgba(0,0,2,0.98)', rimEdge: '#ff8a3d',
+    biolum: false, hadalDark: true, squids: false, aggressiveAnglers: true, bossLayer: true,
+    harvestLabels: {
+      oil_seep: { site: 'Hadal Core Vent', short: 'HADAL CORE' },
+      uranium_vein: { site: 'Abyssal Vault Cache', short: 'VAULT CACHE' },
+      heavy_water_pool: { site: 'Thermal Mineral Core', short: 'THERMAL CORE' }
+    },
+    enemyPool: ['atlantis_shield_cruiser', 'atlantis_minelayer'],
+    creatures: ['angler', 'jelly']
+  }
+};
+
+const DF_DEPTH_ORDER = [1, 2, 3, 4];
+
+const DFDepth = (() => {
+  function getLayer(id) {
+    const k = Math.max(1, Math.min(4, Number(id) || 1));
+    return DF_DEPTH_LAYERS[k];
+  }
+  function currentLayerId() {
+    if (typeof DFSim !== 'undefined' && DFSim.sim && DFSim.sim.depthLayer) return DFSim.sim.depthLayer;
+    if (typeof DFWorld !== 'undefined' && DFWorld.W && DFWorld.W.layer) return DFWorld.W.layer;
+    return 1;
+  }
+  function currentLayer() { return getLayer(currentLayerId()); }
+
+  function layerSeed(baseSeed, layerId) {
+    const b = ((Number(baseSeed) || 1) >>> 0);
+    const l = Math.max(1, Math.min(4, Number(layerId) || 1));
+    return ((b ^ Math.imul(l, 0x9e3779b1)) >>> 0) || (l * 1337);
+  }
+
+  // Organic contoured shelf rim radius at angle (radians), smooth & continuous
+  function rimRadiusAt(angleRad, layerId, seed) {
+    const L = getLayer(layerId);
+    const base = L.dropoffRadius || 1800;
+    const ph = ((Number(seed) || 17) % 1000) * 0.01;
+    const w = Math.sin(angleRad * 3 + ph) * 85
+            + Math.cos(angleRad * 5 - ph * 1.7) * 52
+            + Math.sin(angleRad * 2 + ph * 0.6) * 60;
+    return base + w;
+  }
+
+  function checkRim(x, y, layerId, seed) {
+    const dist = Math.hypot(x, y);
+    const ang = Math.atan2(y, x);
+    const rimR = rimRadiusAt(ang, layerId, seed);
+    const inv = dist > 1e-4 ? 1 / dist : 0;
+    return {
+      dist, rimR, ang,
+      outside: dist >= rimR,
+      margin: rimR - dist,
+      nx: -x * inv, ny: -y * inv
+    };
+  }
+
+  function canDescend(pressureTier, layerId) {
+    const cur = getLayer(layerId);
+    if (!cur.hasDropoff || cur.id >= 4) return { ok: false, reason: 'bottom', nextLayer: null, reqTier: 3, reqName: '' };
+    const next = getLayer(cur.id + 1);
+    const have = Math.max(0, Number(pressureTier) || 0);
+    if (have >= next.reqPressureTier) return { ok: true, nextLayer: next, reqTier: next.reqPressureTier, reqName: next.reqRefitName };
+    return { ok: false, reason: 'pressure', nextLayer: next, reqTier: next.reqPressureTier, reqName: next.reqRefitName };
+  }
+
+  function harvestLabel(typeId, layerId) {
+    const L = getLayer(layerId || currentLayerId());
+    return (L.harvestLabels && L.harvestLabels[typeId]) || null;
+  }
+
+  return { getLayer, currentLayerId, currentLayer, layerSeed, rimRadiusAt, checkRim, canDescend, harvestLabel, LAYERS: DF_DEPTH_LAYERS, ORDER: DF_DEPTH_ORDER };
+})();
+
 /* ==== data/factions.js ==== */
 /* =====================================================================
    DEPTH FINDER — FACTION REGISTRY
@@ -1322,11 +1583,64 @@ registerEnemyClass({
   desc: 'Massive apex-predator dreadnought. Huge reactor, heavy 4-arc shields and armor, full weapon suite, slowest and widest turns.'
 });
 
+
+// 9. ATLANTIS SCOUT — Fast Flank Recon / Harasser (v0.20)
+registerEnemyClass({
+  id: 'atlantis_scout', name: 'Atlantis Scout', role: 'Flank Recon Scout', size: 2, silhouette: 'atlantis_scout',
+  reactorMW: 14, shieldStrength: 28, shieldRecharge: 1.2, hullHP: 60,
+  topSpeed: 46, turnRate: 32, hullRadius: 36, length: 128,
+  detectRange: 2500, signature: 0.5, aggression: 0.7, behavior: 'flank_harass',
+  rewardCR: 28, rewardRP: 5,
+  colors: { body: '#24a89d', belly: '#d2fff4', accent: '#ffd866', glow: '#66fff0' },
+  weapons: { fore: { tubes: 1, damage: 18, speed: 92, range: 1400, reload: 5.2 } },
+  desc: 'Dart-winged recon hunter. Blistering speed, light shields, flanks wide and harasses with active pings and quick shots.'
+});
+
+// 10. ATLANTIS MINE-LAYER — Chokepoint Denial Sub (v0.20)
+registerEnemyClass({
+  id: 'atlantis_minelayer', name: 'Atlantis Mine-Layer', role: 'Chokepoint Mine-Layer', size: 5, silhouette: 'atlantis_minelayer',
+  reactorMW: 26, shieldStrength: 68, shieldRecharge: 1.5, hullHP: 185,
+  topSpeed: 24, turnRate: 14, hullRadius: 52, length: 168,
+  detectRange: 1900, signature: 1.0, aggression: 0.65, behavior: 'minelayer',
+  rewardCR: 55, rewardRP: 9,
+  colors: { body: '#267874', belly: '#a8e2d8', accent: '#f5a638', glow: '#ffd066' },
+  weapons: { fore: { tubes: 1, damage: 28, speed: 74, range: 1450, reload: 8 }, mines: 12, decoys: 2 },
+  desc: 'Armored mine-laying hull with twin aft rack bays. Sows sea mines across pursuit lanes and reef chokepoints.'
+});
+
+// 11. ATLANTIS SHIELD CRUISER — Heavy Directional Shield War-Sub (v0.20)
+registerEnemyClass({
+  id: 'atlantis_shield_cruiser', name: 'Atlantis Shield Cruiser', role: 'Heavy Shield Cruiser', size: 7, silhouette: 'atlantis_shield_cruiser',
+  reactorMW: 38, shieldStrength: 185, shieldRecharge: 3.4, hullHP: 260,
+  topSpeed: 19, turnRate: 8.5, hullRadius: 66, length: 208,
+  detectRange: 2300, signature: 1.25, aggression: 0.85, behavior: 'shield_cruiser',
+  rewardCR: 95, rewardRP: 14,
+  colors: { body: '#1b6f84', belly: '#bceeff', accent: '#f4c852', glow: '#6ae8ff' },
+  weapons: { fore: { tubes: 2, damage: 46, speed: 78, range: 1950, reload: 7.2 },
+             aft: { tubes: 1, damage: 34, speed: 72, range: 1550, reload: 9.5 } },
+  desc: 'Broad-shouldered shield emitter cruiser. Rotates its strongest shield arc toward threats while firing steady torpedo volleys.'
+});
+
+// 12. ATLANTIS DREADNOUGHT — Flagship Boss (v0.20)
+registerEnemyClass({
+  id: 'atlantis_dreadnought', name: 'Atlantis Dreadnought', role: 'Flagship Boss', isBoss: true, size: 10, silhouette: 'atlantis_dreadnought',
+  reactorMW: 64, shieldStrength: 260, shieldRecharge: 3.6, hullHP: 620,
+  topSpeed: 13, turnRate: 5.5, hullRadius: 96, length: 295,
+  detectRange: 2800, signature: 1.65, aggression: 0.95, behavior: 'dreadnought',
+  rewardCR: 350, rewardRP: 45,
+  colors: { body: '#144e63', belly: '#c6f8ff', accent: '#ffba42', glow: '#54ffe8' },
+  weapons: { fore: { tubes: 3, damage: 56, speed: 76, range: 2300, reload: 7.5 },
+             aft: { tubes: 2, damage: 46, speed: 70, range: 1850, reload: 9.5 },
+             sonic: { range: 640, arcDeg: 120, damage: 36, force: 210, cooldown: 7 }, mines: 8 },
+  desc: 'Massive twin-hulled Atlantis flagship boss guarding high-value deep ruins. Multi-turret volleys, heavy directional shields, big CR + RP bounty.'
+});
+
 /* Encounter scenarios for the SENSORS drawer. */
 const DF_ENEMY_SCENARIOS = {
   mixed_patrol:  { id: 'mixed_patrol',  name: 'Mixed Patrol',  classes: ['reef_shark', 'stingray', 'whaleback'] },
   cargo_convoy:  { id: 'cargo_convoy',  name: 'Cargo Convoy',  classes: ['whaleback', 'whaleback', 'reef_shark', 'stingray'] },
-  warsub_clash:  { id: 'warsub_clash',  name: 'War-Sub Clash', classes: ['hammerhead', 'leviathan', 'orca', 'barracuda'] }
+  warsub_clash:  { id: 'warsub_clash',  name: 'War-Sub Clash', classes: ['atlantis_shield_cruiser', 'atlantis_minelayer', 'atlantis_scout', 'barracuda'] },
+  dreadnought_guard: { id: 'dreadnought_guard', name: 'Dreadnought Vault', classes: ['atlantis_dreadnought', 'atlantis_scout', 'atlantis_minelayer'] }
 };
 
 if (typeof registerFaction === 'function' && typeof DF_FACTIONS !== 'undefined' && !DF_FACTIONS.atlantis) {
@@ -1362,7 +1676,9 @@ const DF_COMPONENT_CATEGORIES = [
   { id: 'raider',     name: 'Raider Mini-Sub',     short: 'RAIDER',  group: 'offense' },
   { id: 'armor',      name: 'Hull Armor',          short: 'ARMOR',   group: 'defense' },
   { id: 'decoy',      name: 'Acoustic Decoy',      short: 'DECOY',   group: 'defense' },
-  { id: 'repair',     name: 'Repair Divers',       short: 'REPAIR',  group: 'defense' }
+  { id: 'repair',     name: 'Repair Divers',       short: 'REPAIR',  group: 'defense' },
+  { id: 'cluster',    name: 'Cluster Cloud',       short: 'CLUSTER', group: 'defense' },
+  { id: 'pressure',   name: 'Pressure Refit',      short: 'PRESSURE', group: 'defense' }
 ];
 
 const DF_COMPONENTS = {};
@@ -1414,15 +1730,15 @@ registerComponent({ id: 'sh_quantum', category: 'shields', tier: 3, name: 'Quant
 
 /* ---------------- Torpedo Systems ---------------- */
 registerComponent({ id: 'tp_wire_heavy', category: 'torpedo', tier: 1, name: 'Wire-Guided Heavy Torp',
-  damage: 55, speed: 55, range: 1900, reload: 9, drawMW: 1.5, burstMW: 3, burstSec: 1.5,
+  damage: 55, speed: 55, range: 1900, reload: 9, drawMW: 0, burstMW: 3, burstSec: 1.5,
   visual: { body: '#c9d3d6', nose: '#f4b844', glow: '#f4b844', trail: 'bubbles', width: 5, length: 22 },
   desc: 'Slow, heavy wire-guided fish. 55 damage, 1900 m range, 9 s reload.' });
 registerComponent({ id: 'tp_supercav', category: 'torpedo', tier: 2, name: 'Supercavitating Seeker Torp',
-  damage: 42, speed: 115, range: 2500, reload: 6.5, drawMW: 2.5, burstMW: 4.5, burstSec: 1.5,
+  damage: 42, speed: 115, range: 2500, reload: 6.5, drawMW: 0, burstMW: 4.5, burstSec: 1.5,
   visual: { body: '#dffcff', nose: '#35e0d0', glow: '#9ff6ee', trail: 'cavitation', width: 4, length: 20 },
   desc: 'Fast rocket torpedo in a gas bubble. 42 damage, 115 m/s, long 2500 m range.' });
 registerComponent({ id: 'tp_plasma', category: 'torpedo', tier: 3, name: 'Plasma-Pulse Torp',
-  damage: 78, speed: 85, range: 1700, reload: 8, drawMW: 4.0, burstMW: 7, burstSec: 1.8,
+  damage: 78, speed: 85, range: 1700, reload: 8, drawMW: 0, burstMW: 7, burstSec: 1.8,
   visual: { body: '#f0d8ff', nose: '#ffffff', glow: '#c07bff', trail: 'plasma', width: 6, length: 18 },
   desc: 'Devastating plasma warhead. 78 damage, violet pulse trail, power-hungry 4 MW.' });
 
@@ -1475,13 +1791,13 @@ registerComponent({ id: 'hp_gravitic', category: 'harpoon', tier: 3, name: 'Grav
 
 /* ---------------- Raider Mini-Sub (boarding / raiding party) ---------------- */
 registerComponent({ id: 'rd_skiff', category: 'raider', tier: 1, name: 'Boarding Skiff',
-  bays: 1, speed: 70, raidStrength: 20, raidSec: 6, drawMW: 0.3, launchMW: 1.5,
+  bays: 1, speed: 70, raidStrength: 20, raidSec: 6, drawMW: 0, launchMW: 1.5,
   desc: 'One mini-sub bay with a small raiding party. 70 m/s, raid strength 20.' });
 registerComponent({ id: 'rd_assault', category: 'raider', tier: 2, name: 'Assault Raider Pod',
-  bays: 2, speed: 95, raidStrength: 35, raidSec: 8, drawMW: 0.5, launchMW: 2.5,
+  bays: 2, speed: 95, raidStrength: 35, raidSec: 8, drawMW: 0, launchMW: 2.5,
   desc: 'Two mini-sub bays. 95 m/s, raid strength 35.' });
 registerComponent({ id: 'rd_corsair', category: 'raider', tier: 3, name: 'Corsair Strike Mini-Sub',
-  bays: 3, speed: 120, raidStrength: 55, raidSec: 10, drawMW: 0.8, launchMW: 3.5,
+  bays: 3, speed: 120, raidStrength: 55, raidSec: 10, drawMW: 0, launchMW: 3.5,
   desc: 'Three mini-sub bays with veteran raiders. 120 m/s, raid strength 55.' });
 
 /* =====================================================================
@@ -1500,13 +1816,13 @@ registerComponent({ id: 'ar_dreadnought', category: 'armor', tier: 3, name: 'Hea
 
 /* ---------------- Acoustic Decoy (bubble chaff) ---------------- */
 registerComponent({ id: 'dc_bubble', category: 'decoy', tier: 1, name: 'Bubble Chaff Dispenser',
-  ammo: 2, duration: 10, radius: 90, spoof: 0.4, drawMW: 0.2, burstMW: 1.5, cooldown: 3,
+  ammo: 2, duration: 10, radius: 90, spoof: 0.4, drawMW: 0, burstMW: 1.5, cooldown: 3,
   desc: 'Drops a noisy decoy buoy. 2 decoys, 10 s each, modest sonar spoofing.' });
 registerComponent({ id: 'dc_noisemaker', category: 'decoy', tier: 2, name: 'Noisemaker Decoy Buoy',
-  ammo: 3, duration: 16, radius: 130, spoof: 0.65, drawMW: 0.3, burstMW: 2, cooldown: 3,
+  ammo: 3, duration: 16, radius: 130, spoof: 0.65, drawMW: 0, burstMW: 2, cooldown: 3,
   desc: 'Programmable noisemaker. 3 decoys, 16 s each, strong sonar spoofing.' });
 registerComponent({ id: 'dc_phantom', category: 'decoy', tier: 3, name: 'Phantom Signature Decoy',
-  ammo: 5, duration: 24, radius: 180, spoof: 0.9, drawMW: 0.5, burstMW: 3, cooldown: 3,
+  ammo: 5, duration: 24, radius: 180, spoof: 0.9, drawMW: 0, burstMW: 3, cooldown: 3,
   desc: 'Mimics the mother sub signature. 5 decoys, 24 s each, near-total sonar spoofing.' });
 
 /* ---------------- Repair Divers (damage control rig) ---------------- */
@@ -1520,17 +1836,41 @@ registerComponent({ id: 'rp_nanite', category: 'repair', tier: 3, name: 'Nanite 
   divers: 3, rate: 4.0, sysRate: 2.8, drawMW: 7, cooldown: 2,
   desc: 'Nanite-assisted diver squad. +4.0 HP/s and quick system fixes, 7 MW while outside.' });
 
+
+/* ---------------- Cluster Cloud (torpedo countermeasure, CR upgrade) ---------------- */
+registerComponent({ id: 'cc_chaff', category: 'cluster', tier: 1, name: 'Chaff Burst Cloud',
+  costCR: 50, ammo: 4, radius: 135, duration: 3.5, cooldown: 7.0, bursts: 1, drawMW: 0, burstMW: 2.0,
+  desc: 'Depth-charge chaff cloud (50 CR). Detonates closing enemy torpedoes within 135 m. 4 charges, 3.5 s cloud.' });
+registerComponent({ id: 'cc_flak', category: 'cluster', tier: 2, name: 'Wide-Spread Flak Cloud',
+  costCR: 160, ammo: 6, radius: 195, duration: 5.0, cooldown: 5.5, bursts: 2, drawMW: 0, burstMW: 3.0,
+  desc: 'Twin-burst flak curtain (160 CR). Wider 195 m intercept zone, faster 5.5 s reload, 6 charges.' });
+registerComponent({ id: 'cc_aegis', category: 'cluster', tier: 3, name: 'Aegis Multi-Burst Cloud',
+  costCR: 320, ammo: 8, radius: 260, duration: 7.0, cooldown: 4.5, bursts: 3, drawMW: 0, burstMW: 4.0,
+  desc: 'Dense triple-ring flak cloud (320 CR). Blankets 260 m for 7 s, shredding full torpedo salvos. 8 charges.' });
+
+
+/* ---------------- Pressure Resistance Refit (depth-layer unlock, CR upgrade) ---------------- */
+registerComponent({ id: 'pr_mk1', category: 'pressure', tier: 1, name: 'Pressure Refit Mk I',
+  costCR: 120, maxLayer: 2, depthRating: 1200, drawMW: 0,
+  desc: 'Reinforced titanium rib-frames (120 CR). Rated to 1,200 m — unlocks Layer 2: Twilight Shelf.' });
+registerComponent({ id: 'pr_mk2', category: 'pressure', tier: 2, name: 'Pressure Refit Mk II',
+  costCR: 350, maxLayer: 3, depthRating: 3000, drawMW: 0,
+  desc: 'Deep-truss bathysphere bracing (350 CR). Rated to 3,000 m — unlocks Layer 3: Abyssal Trench.' });
+registerComponent({ id: 'pr_mk3', category: 'pressure', tier: 3, name: 'Hadal Shell Mk III',
+  costCR: 800, maxLayer: 4, depthRating: 6000, drawMW: 0,
+  desc: 'Monolithic abyssal ceramic-alloy shell (800 CR). Rated to 6,000 m — unlocks Layer 4: The Hadal Black.' });
+
 /* ---------------- Default loadout ---------------- */
 const DF_DEFAULT_LOADOUT = {
   power: 'pp_fission', propulsion: 'prop_pumpjet', shields: 'sh_polarized',
   torpedo: 'tp_wire_heavy', sonar: 'sn_active', stealth: 'st_anechoic',
   // v0.05: new mods default to Tier 1
   sonic: 'sc_pulse', harpoon: 'hp_mag_light', raider: 'rd_skiff',
-  armor: 'ar_composite', decoy: 'dc_bubble', repair: 'rp_crew'
+  armor: 'ar_composite', decoy: 'dc_bubble', repair: 'rp_crew', cluster: 'none', pressure: 'none'
 };
 
 /* v0.11: optional systems can be left unfitted ("NONE"). Core hull systems stay required. */
-const DF_OPTIONAL_SYSTEMS = ['shields', 'torpedo', 'sonar', 'stealth', 'sonic', 'harpoon', 'raider', 'decoy', 'repair'];
+const DF_OPTIONAL_SYSTEMS = ['shields', 'torpedo', 'sonar', 'stealth', 'sonic', 'harpoon', 'raider', 'decoy', 'repair', 'cluster', 'pressure'];
 const DF_REQUIRED_SYSTEMS = ['power', 'propulsion', 'armor'];
 function dfIsOptionalSystem(cat) { return DF_OPTIONAL_SYSTEMS.indexOf(cat) >= 0; }
 function dfIsNoneId(v) { return v === 'none' || v === null || v === false || v === 'NONE'; }
@@ -1548,7 +1888,7 @@ function dfNoneComponent(cat) {
     pull: 0, shotSpeed: 320, latchMW: 0,
     bays: 0, raidStrength: 0, raidSec: 6, launchMW: 0,
     ammo: 0, duration: 0, radius: 0, spoof: 0,
-    divers: 0, rate: 0, sysRate: 0 };
+    divers: 0, rate: 0, sysRate: 0, bursts: 0, costCR: 0, maxLayer: 1, depthRating: 400 };
   DF_NONE_COMPONENTS[cat] = c;
   return c;
 }
@@ -1572,7 +1912,7 @@ function dfResolveLoadout(loadout) {
    --------------------------------------------------------------------- */
 const DF_HOTEL_MW = 1.5;
 
-const DF_V005_READY_CATS = ['sonic', 'harpoon', 'raider', 'decoy'];
+const DF_V005_READY_CATS = ['sonic', 'harpoon', 'raider', 'decoy', 'cluster'];
 // Continuous draw of a loadout. opts: { throttle: 0..1, shieldsOn, stealthOn }
 function dfPowerBudget(loadout, opts) {
   const L = dfResolveLoadout(loadout);
@@ -1726,20 +2066,20 @@ registerFuselage({ id: 'f_delta', name: 'Delta Stealth Wedge', length: 132, beam
 
 /* ---------------- Slap-on Windows / Viewports ---------------- */
 const DF_WINDOWS = {
-  w_bubble:    { id: 'w_bubble', name: 'Armored Bubble Dome', w: 15, h: 15, desc: 'Round armored glass dome.' },
-  w_slit:      { id: 'w_slit', name: 'Panoramic Slit Visor', w: 24, h: 7, desc: 'Wide curved viewing slit.' },
-  w_portholes: { id: 'w_portholes', name: 'Twin Portholes', w: 18, h: 9, desc: 'Pair of small round ports.' },
-  w_nose:      { id: 'w_nose', name: 'Bathyscaphe Nose', w: 16, h: 20, desc: 'Forward glass observation nose.' }
+  w_bubble:    { id: 'w_bubble', name: 'Armored Bubble Dome', w: 15, h: 15, vis: 55, light: 0.10, drawMW: 1.2, desc: '+55 m visibility · +10% Layer 4 headlight · +1.2 MW' },
+  w_slit:      { id: 'w_slit', name: 'Panoramic Slit Visor', w: 24, h: 7, vis: 75, light: 0.15, drawMW: 1.6, desc: '+75 m visibility · +15% Layer 4 headlight · +1.6 MW' },
+  w_portholes: { id: 'w_portholes', name: 'Twin Portholes', w: 18, h: 9, vis: 45, light: 0.08, drawMW: 1.0, desc: '+45 m visibility · +8% Layer 4 headlight · +1.0 MW' },
+  w_nose:      { id: 'w_nose', name: 'Bathyscaphe Nose', w: 16, h: 20, vis: 85, light: 0.20, drawMW: 1.8, desc: '+85 m visibility · +20% Layer 4 headlight · +1.8 MW' }
 };
 
 /* ---------------- Slap-on Hatches & Hull Fittings ---------------- */
 const DF_FITTINGS = {
-  h_conning:  { id: 'h_conning', name: 'Conning Tower', w: 14, h: 30, desc: 'Raised sail with periscope.' },
-  h_airlock:  { id: 'h_airlock', name: 'Dorsal Airlock Hatch', w: 14, h: 14, desc: 'Round deck hatch with wheel.' },
-  h_torp_pods:{ id: 'h_torp_pods', name: 'External Torpedo Pods', w: 30, h: 26, desc: 'Paired pods on the flanks.' },
-  h_planes:   { id: 'h_planes', name: 'Dive Planes', w: 40, h: 9, desc: 'Hydroplanes spanning the hull.' },
-  h_sonar_fin:{ id: 'h_sonar_fin', name: 'Sonar Fin', w: 6, h: 22, desc: 'Tall dorsal sensor fin.' },
- h_pd_gun:   { id: 'h_pd_gun', name: 'Auto Point-Defense Gun', w: 18, h: 20, desc: 'v0.11 twin-barrel auto turret. Tracks and shoots down torpedoes and/or enemies within 260 m. ~1.5 MW per burst.' }
+  h_conning:  { id: 'h_conning', name: 'Conning Tower', w: 14, h: 30, vis: 65, passive: 50, speedPct: -2.5, drawMW: 1.5, desc: '+65 m visibility · +50 m passive detection · −2.5% speed · +1.5 MW' },
+  h_airlock:  { id: 'h_airlock', name: 'Dorsal Airlock Hatch', w: 14, h: 14, repairPct: 25, drawMW: 1.5, desc: '+25% repair-diver heal rate · +1.5 MW' },
+  h_torp_pods:{ id: 'h_torp_pods', name: 'External Torpedo Pods', w: 30, h: 26, torpCap: 6, speedPct: -1.5, drawMW: 0, desc: '+6 torpedo capacity · 0 MW · −1.5% speed' },
+  h_planes:   { id: 'h_planes', name: 'Dive Planes', w: 40, h: 9, turnPct: 14, evadePct: 10, drawMW: 2.0, desc: '+14% turn rate · +10% torpedo evasion · +2.0 MW' },
+  h_sonar_fin:{ id: 'h_sonar_fin', name: 'Sonar Fin', w: 6, h: 22, sonar: 90, drawMW: 1.5, desc: '+90 m sonar & passive detection · +1.5 MW' },
+ h_pd_gun:   { id: 'h_pd_gun', name: 'Auto Point-Defense Gun', w: 18, h: 20, drawMW: 2.0, desc: 'Anti-torpedo turret in its mounted arc · +2.0 MW (+ burst when firing)' }
 };
 
 /* ---------------- Hull paint / trim schemes ---------------- */
@@ -1763,6 +2103,77 @@ function dfRandomName(rng) {
   const r = rng || Math.random;
   const pick = arr => arr[Math.floor(r() * arr.length)];
   return pick(DF_NAME_PREFIX) + ' ' + pick(DF_NAME_WORDS) + pick(DF_NAME_SUFFIX);
+}
+
+/* v0.23 outward hull-normal angle for a placed viewport / fitting.
+   0 = bow (-Y), +PI/2 = starboard (+X), PI = stern (+Y), -PI/2 = port (-X). */
+function dfHullPolys(f) {
+  const list = [f.outline];
+  if (f.outline2) list.push(f.outline2);
+  if (f.bridge) list.push(f.bridge);
+  if (f.parts) f.parts.forEach(p => list.push(p));
+  return list;
+}
+function dfClosestOnSeg(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay;
+  const len2 = dx * dx + dy * dy || 1;
+  let t = ((px - ax) * dx + (py - ay) * dy) / len2;
+  t = Math.max(0, Math.min(1, t));
+  const qx = ax + dx * t, qy = ay + dy * t;
+  return { x: qx, y: qy, d: Math.hypot(px - qx, py - qy), dx, dy };
+}
+function dfPointInPoly(x, y, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+    if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function dfHullOutwardAngle(fuselageId, x, y, partId) {
+  const f = getFuselage(fuselageId);
+  const polys = dfHullPolys(f);
+  let best = null;
+  polys.forEach(pts => {
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      const hit = dfClosestOnSeg(x, y, a[0], a[1], b[0], b[1]);
+      if (!best || hit.d < best.d) best = hit;
+    }
+  });
+  const centered = Math.abs(x) < 3;
+  if (partId === 'h_planes' && centered) return 0;
+  if (centered) return y > (f.length || 100) * 0.18 ? Math.PI : 0;
+  if (!best) return 0;
+  let nx = best.dy, ny = -best.dx; // left of directed edge; corrected if it points inward
+  const probe = 2.5;
+  const len = Math.hypot(nx, ny) || 1;
+  nx /= len; ny /= len;
+  const insideA = polys.some(p => dfPointInPoly(best.x + nx * probe, best.y + ny * probe, p));
+  if (insideA) { nx = -nx; ny = -ny; }
+  return Math.atan2(nx, -ny);
+}
+function dfStickerEffects(stickers) {
+  const fx = { vis: 0, light: 0, drawMW: 0, turnPct: 0, evadePct: 0, sonar: 0, passive: 0, repairPct: 0, torpCap: 0, speedPct: 0, pd: 0 };
+  (stickers || []).forEach(s => {
+    const d = s.kind === 'window' ? DF_WINDOWS[s.id] : DF_FITTINGS[s.id];
+    if (!d) return;
+    fx.vis += d.vis || 0;
+    fx.light += d.light || 0;
+    fx.drawMW += d.drawMW || 0;
+    fx.turnPct += d.turnPct || 0;
+    fx.evadePct += d.evadePct || 0;
+    fx.sonar += d.sonar || 0;
+    fx.passive += d.passive || 0;
+    fx.repairPct += d.repairPct || 0;
+    fx.torpCap += d.torpCap || 0;
+    fx.speedPct += d.speedPct || 0;
+    if (s.id === 'h_pd_gun') fx.pd++;
+  });
+  fx.turnPct = Math.min(60, fx.turnPct);
+  fx.evadePct = Math.min(40, fx.evadePct);
+  fx.light = Math.min(0.8, fx.light);
+  return fx;
 }
 
 /* ==== data/subs.js ==== */
@@ -1860,7 +2271,11 @@ function dfSanitizeBuild(raw) {
   if (Array.isArray(b.stickers)) {
     out.stickers = b.stickers.filter(s => s && (s.kind === 'window' ? DF_WINDOWS[s.id] : s.kind === 'fitting' ? DF_FITTINGS[s.id] : false)
       && isFinite(s.x) && isFinite(s.y)).slice(0, DF_MAX_STICKERS)
-      .map(s => ({ kind: s.kind, id: s.id, x: Math.round(Number(s.x) * 10) / 10, y: Math.round(Number(s.y) * 10) / 10, rot: isFinite(s.rot) ? Number(s.rot) : 0 }));
+      .map(s => {
+        const x = Math.round(Number(s.x) * 10) / 10, y = Math.round(Number(s.y) * 10) / 10;
+        const angle = isFinite(s.angle) ? Number(s.angle) : dfHullOutwardAngle(out.fuselage, x, y, s.id);
+        return { kind: s.kind, id: s.id, x, y, rot: angle, angle };
+      });
   }
   const lo = b.loadout && typeof b.loadout === 'object' ? b.loadout : {};
   DF_COMPONENT_CATEGORIES.forEach(cat => {
@@ -1898,19 +2313,33 @@ function dfBuildStats(build) {
   // v0.05: armor mass — heavier armor makes the sub slower and less agile.
   const A = L.armor || { hullHP: 100, resistance: 0, mass: 1, speedMul: 1, turnMul: 1, tier: 1, name: 'Light Composite Alloy' };
   const r1 = v => Math.round(v * 10) / 10;
+  const fx = dfStickerEffects(b.stickers);
+  const speedMulParts = Math.max(0.7, 1 + fx.speedPct / 100);
+  const torpTier = (L.torpedo && L.torpedo.tier) || 1;
+  const torpBase = torpTier >= 3 ? 20 : torpTier === 2 ? 16 : 12;
+  const power = dfPowerSummary(b.loadout);
+  ['combat', 'cruise', 'silent'].forEach(k => {
+    power[k].parts.hullParts = fx.drawMW;
+    power[k].draw += fx.drawMW;
+    power[k].surplus = power[k].output - power[k].draw;
+    power[k].valid = power[k].draw <= power[k].output + 1e-9;
+  });
   return {
     outputMW: L.power.outputMW, reserveMJ: L.power.reserveMJ,
     baseTopSpeed: L.propulsion.topSpeed,
-    topSpeed: r1(L.propulsion.topSpeed * A.speedMul),
-    turnRate: L.propulsion.turnRate * agility * A.turnMul, hetTurnRate: L.propulsion.hetTurnRate * agility * A.turnMul,
+    topSpeed: r1(L.propulsion.topSpeed * A.speedMul * speedMulParts),
+    turnRate: L.propulsion.turnRate * agility * A.turnMul * (1 + fx.turnPct / 100), hetTurnRate: L.propulsion.hetTurnRate * agility * A.turnMul * (1 + fx.turnPct / 100),
     armorName: A.name, armorTier: A.tier, hullMax: A.hullHP, resistance: A.resistance, mass: A.mass,
     speedPenaltyPct: Math.round((1 - A.speedMul) * 100), turnPenaltyPct: Math.round((1 - A.turnMul) * 100),
     shieldStrength: L.shields.strength, shieldRecharge: L.shields.recharge,
-    torpedo: L.torpedo, sonarRange: L.sonar.pingRadius,
+    torpedo: L.torpedo, sonarRange: L.sonar.pingRadius + fx.sonar,
+    visibilityBonus: fx.vis, lightBonus: fx.light, torpedoEvasion: fx.evadePct / 100,
+    repairBonus: fx.repairPct / 100, passiveBonus: fx.passive + fx.sonar,
+    torpMax: torpBase + fx.torpCap, hullDrawMW: fx.drawMW, stickerFx: fx,
     fitted: (() => { const f = {}; DF_COMPONENT_CATEGORIES.forEach(c => { f[c.id] = !L[c.id].none; }); return f; })(),   // v0.11
     pdGuns: (b.stickers || []).filter(s => s.kind === 'fitting' && s.id === 'h_pd_gun').length, revealSec: L.sonar.revealSec, stealthDetect: L.sonar.stealthDetect,
     signature: sig, hullRadius: f.radius, components: L,
-    power: dfPowerSummary(b.loadout)
+    power
   };
 }
 
@@ -2042,6 +2471,8 @@ if (typeof DF_COMPONENTS !== 'undefined') {
     cooldown: x.cooldown, powerCost: 0, drawMW: x.drawMW, arc: 'all', divers: x.divers, rate: x.rate }));
   componentsIn('armor').forEach(x => registerWeapon({ id: 'armor_' + x.id, name: x.name, kind: 'armor', component: x.id,
     cooldown: 0, powerCost: 0, drawMW: 0, arc: 'all' }));
+  componentsIn('cluster').forEach(x => registerWeapon({ id: 'cluster_' + x.id, name: x.name, kind: 'cluster', component: x.id,
+    cooldown: x.cooldown, range: x.radius, powerCost: x.burstMW, drawMW: x.drawMW, arc: 'all', ammo: x.ammo, duration: x.duration, bursts: x.bursts }));
 }
 
 /* ==== data/creatures.js ==== */
@@ -2394,7 +2825,7 @@ const DF_RESOURCES = {
 // v0.07 alias: the old schema called the uranium site a "mine".
 DF_RESOURCES.uranium_mine = DF_RESOURCES.uranium_vein;
 const DF_RESOURCE_ORDER = ['oil_seep', 'uranium_vein', 'heavy_water_pool'];
-const DF_START_CREDITS = 0;
+const DF_START_CREDITS = 100;
 
 function getResourceType(id) { return DF_RESOURCES[id] || null; }
 
@@ -2431,7 +2862,7 @@ const DF_WORLD_OBJECTS = [
 const DFWorld = (() => {
   const CHUNK = 1600, LOAD_R = 2, KEEP_R = 3;
   const W = {
-    seed: 0, chunks: new Map(), diffs: new Map(), map: null, loadVersion: 0,
+    seed: 0, baseSeed: 0, layer: 1, layerDiffs: new Map(), chunks: new Map(), diffs: new Map(), map: null, loadVersion: 0,
     center: { cx: 0, cy: 0 }, queue: [], queued: new Set(), minefields: [], wrecks: [], patrols: [], hazardsDirty: false, resourcesDirty: false
   };
   const key = (cx, cy) => cx + ',' + cy;
@@ -2469,7 +2900,8 @@ const DFWorld = (() => {
 
   // Generate one chunk (pure: depends only on seed, cx, cy).
   const dataCache = new Map(); let dataSeed = null;
-  function genChunk(seed, cx, cy) {
+  function genChunk(seed, cx, cy, layerOverride) {
+    const DL = (typeof DFDepth !== 'undefined') ? DFDepth.getLayer(layerOverride || W.layer || 1) : { id: 1, safeRadius: 1150, squids: false, enemyPool: ['atlantis_scout', 'stingray'], creatures: ['fish', 'turtle', 'manta', 'whale'], hadalDark: false };
     const k0 = key(cx, cy);
     const rnd = dfSeededRandom(hash3(seed, cx, cy));
     const rr = (a, b) => a + rnd() * (b - a);
@@ -2515,7 +2947,7 @@ const DFWorld = (() => {
           ch.corals.push({ x, y, size: Math.round(size), palette: CORAL_PAL[Math.floor(rnd() * CORAL_PAL.length)], kind: ['staghorn', 'brain', 'fan', 'sponge', 'anemone'][Math.floor(rnd() * 5)], rot: rr(0, TAU) });
         } else if (def.id === 'kelp') ch.kelp.push({ id, x, y, r: Math.round(size) });
         else if (def.resource) ch.resources.push({ id, type: def.id, x, y });
-        else if (def.id === 'squid') ch.squids.push({ id, x, y });
+        else if (def.id === 'squid') { if (DL.squids) ch.squids.push({ id, x, y }); }
         else if (def.id === 'whirlpool') ch.whirlpools.push({ id, x, y, outerR: Math.round(size), eyeR: 120 });
         else if (def.id === 'minefield') {
           const mines = [], nm = 5 + Math.floor(rnd() * 5);
@@ -2523,10 +2955,13 @@ const DFWorld = (() => {
           ch.minefields.push({ id, x, y, r: Math.round(size), mines });
         } else if (def.id === 'wreck') ch.wrecks.push({ id, x, y, len: Math.round(size), rot: rr(0, TAU) });
         else if (def.id === 'patrol') {
-          const classes = ['reef_shark', 'stingray', 'barracuda', 'whaleback', 'orca'];
-          const cnt = Math.round(size), members = [];
-          for (let m = 0; m < cnt; m++) members.push({ cls: classes[Math.floor(rnd() * 3)] , dx: (m - 1) * 140, dy: (m % 2) * 120 });
-          ch.patrols.push({ id, x, y, members });
+          if (Math.hypot(x, y) >= (DL.safeRadius || 1100)) {
+            const pool = (DL.enemyPool && DL.enemyPool.length) ? DL.enemyPool : ['atlantis_scout'];
+            const maxCnt = DL.id === 1 ? 1 : (DL.id === 4 ? 1 : Math.round(size));
+            const members = [];
+            for (let m = 0; m < maxCnt; m++) members.push({ cls: pool[Math.floor(rnd() * pool.length)], dx: (m - 1) * 150, dy: (m % 2) * 120 });
+            ch.patrols.push({ id, x, y, members });
+          }
         }
       }
     });
@@ -2547,16 +2982,27 @@ const DFWorld = (() => {
           const x = Math.round(p.x), y = Math.round(p.y);
           if (def.id === 'kelp') ch.kelp.push({ id, x, y, r: Math.round(size) });
           else if (def.resource) ch.resources.push({ id, type: def.id, x, y });
-          else if (def.id === 'squid') ch.squids.push({ id, x, y });
+          else if (def.id === 'squid') { if (DL.squids) ch.squids.push({ id, x, y }); }
           else if (def.id === 'whirlpool') ch.whirlpools.push({ id, x, y, outerR: Math.round(size), eyeR: 120 });
           else if (def.id === 'minefield') {
             const mines = [], nm = 6;
             for (let m = 0; m < nm; m++) { const a = rr(0, TAU), d = Math.sqrt(rnd()) * size * 0.8; mines.push({ x: Math.round(x + Math.cos(a) * d), y: Math.round(y + Math.sin(a) * d), gone: false, phase: rr(0, TAU) }); }
             ch.minefields.push({ id, x, y, r: Math.round(size), mines });
           } else if (def.id === 'wreck') ch.wrecks.push({ id, x, y, len: Math.round(size), rot: rr(0, TAU) });
-          else if (def.id === 'patrol') ch.patrols.push({ id, x, y, members: [{ cls: 'reef_shark', dx: 0, dy: 0 }, { cls: 'stingray', dx: 150, dy: 90 }] });
+          else if (def.id === 'patrol') { if (Math.hypot(x, y) >= (DL.safeRadius || 1100)) ch.patrols.push({ id, x, y, members: [{ cls: DL.enemyPool[0] || 'atlantis_scout', dx: 0, dy: 0 }] }); }
         }
       });
+    }
+    // v0.21: Layer 4 (The Hadal Black) spawns glowing orange-amber thermal vents on the seafloor
+    if (DL.hadalDark) {
+      const nv = 2 + Math.floor(rnd() * 3);
+      for (let i = 0; i < nv; i++) {
+        ch.vents.push({
+          x: Math.round(rr(x0 + 140, x0 + CHUNK - 140)),
+          y: Math.round(rr(y0 + 140, y0 + CHUNK - 140)),
+          r: rr(42, 62), chimneys: 3 + Math.floor(rnd() * 2), thermal: true
+        });
+      }
     }
     // scenery
     const nb = rnd() < 0.6 ? 1 : 0;
@@ -2585,7 +3031,9 @@ const DFWorld = (() => {
     const open = (x, y, m) => Math.hypot(x, y) > 300 && !ch.rocks.some(rk => Math.hypot(rk.x - x, rk.y - y) < rk.extent + (m || 40));
     const spot = (m) => { for (let t = 0; t < 10; t++) { const x = rr(x0 + 120, x0 + CHUNK - 120), y = rr(y0 + 120, y0 + CHUNK - 120); if (open(x, y, m)) return { x: Math.round(x), y: Math.round(y) }; } return null; };
     let n = 0;
-    const add = (kind, p, extra) => { if (p) out.push(Object.assign({ id: k0 + ':life:' + (n++), kind, x: p.x, y: p.y, phase: rr(0, TAU), seed: Math.floor(rnd() * 1e6) }, extra || {})); };
+    const DL = (typeof DFDepth !== 'undefined') ? DFDepth.getLayer(W.layer || 1) : { id: 1, creatures: ['fish', 'turtle', 'manta', 'whale'], aggressiveAnglers: false };
+    const allow = k => !DL.creatures || DL.creatures.indexOf(k) >= 0;
+    const add = (kind, p, extra) => { if (!allow(kind)) return; if (p) out.push(Object.assign({ id: k0 + ':life:' + (n++), kind, x: p.x, y: p.y, phase: rr(0, TAU), seed: Math.floor(rnd() * 1e6) }, extra || {})); };
     const schools = 1 + Math.floor(rnd() * 3);
     for (let i = 0; i < schools; i++) add('fish', spot(60), { count: 9 + Math.floor(rnd() * 8), hue: Math.floor(rnd() * 3), roam: rr(120, 260) });
     if (rnd() < 0.55) add('manta', spot(120), { roam: rr(220, 420), size: rr(26, 38) });
@@ -2597,8 +3045,8 @@ const DFWorld = (() => {
     }
     if (rnd() < 0.22) add('whale', { x: Math.round(rr(x0 + 300, x0 + CHUNK - 300)), y: Math.round(rr(y0 + 300, y0 + CHUNK - 300)) }, { dir: rr(0, TAU), span: rr(900, 1400), size: rr(150, 210) });
     ch.rocks.forEach(rk => rk.pockets.forEach(pk => { if (rnd() < 0.4) add('eel', { x: Math.round(pk.x), y: Math.round(pk.y) }, { size: rr(26, 40), rot: rr(0, TAU) }); }));
-    const anglers = Math.floor(rnd() * 3);
-    for (let i = 0; i < anglers; i++) add('angler', spot(60), { size: rr(18, 28) });
+    const anglers = DL.aggressiveAnglers ? (2 + Math.floor(rnd() * 2)) : Math.floor(rnd() * 2);
+    for (let i = 0; i < anglers; i++) add('angler', spot(60), { size: DL.aggressiveAnglers ? rr(30, 44) : rr(18, 26), aggressive: !!DL.aggressiveAnglers });
     return out;
   }
   function countIn(ch, id) {
@@ -2776,9 +3224,12 @@ const DFWorld = (() => {
   }
 
   // Start a new game world with the given seed (or a fresh random one).
-  function newGame(seed) {
-    W.seed = (seed == null ? ((Math.random() * 4294967296) >>> 0) : (seed >>> 0)) || 1;
-    W.chunks.clear(); W.diffs.clear(); W.starterDone = false;
+  function newGame(seed, layerId) {
+    W.baseSeed = (seed == null ? ((Math.random() * 4294967296) >>> 0) : (seed >>> 0)) || 1;
+    W.layer = Math.max(1, Math.min(4, Number(layerId) || 1));
+    W.layerDiffs = new Map();
+    W.seed = (typeof DFDepth !== 'undefined') ? DFDepth.layerSeed(W.baseSeed, W.layer) : W.baseSeed;
+    W.chunks.clear(); W.diffs = new Map(); W.layerDiffs.set(W.layer, W.diffs); W.starterDone = false;
     if (typeof DFResources !== 'undefined') DFResources.R.nodes = [];   // don't carry node state across games (ids repeat per chunk)
     if (typeof DFHazards !== 'undefined') DFHazards.H.squids = [];
     const m = getSeabedMap();
@@ -2795,7 +3246,29 @@ const DFWorld = (() => {
   function chunkData(cx, cy) { if (dataSeed !== W.seed) { dataCache.clear(); dataSeed = W.seed; } const k = cx + ',' + cy; let c = W.chunks.get(k) || dataCache.get(k); if (!c) { c = genChunk(W.seed, cx, cy); dataCache.set(k, c); if (dataCache.size > 400) dataCache.delete(dataCache.keys().next().value); } return c; }
   function chunkAt(cx, cy) { return genChunk(W.seed, cx, cy); }
 
-  return { markMineGone, W, CHUNK, LOAD_R, KEEP_R, newGame, genSeaLife, update, genChunk, chunkAt, ensureLoaded, hash3, cidx, key, OBJECTS: DF_WORLD_OBJECTS,
+
+  function setLayer(layerId) {
+    const next = Math.max(1, Math.min(4, Number(layerId) || 1));
+    if (!W.baseSeed) W.baseSeed = W.seed || 1;
+    W.layerDiffs.set(W.layer, W.diffs);
+    W.layer = next;
+    W.seed = (typeof DFDepth !== 'undefined') ? DFDepth.layerSeed(W.baseSeed, next) : (W.baseSeed ^ next);
+    let dMap = W.layerDiffs.get(next);
+    if (!dMap) { dMap = new Map(); W.layerDiffs.set(next, dMap); }
+    W.diffs = dMap;
+    W.chunks.clear(); W.queue = []; W.queued = new Set(); W.starterDone = false;
+    if (typeof DFResources !== 'undefined') { DFResources.R.nodes = []; DFResources.R.ticks = []; }
+    if (typeof DFHazards !== 'undefined') { DFHazards.H.squids = []; DFHazards.H.whirlpools = []; DFHazards.H.kelp = []; }
+    if (!W.map) W.map = getSeabedMap();
+    W.map.seed = W.seed; W.map.layer = next;
+    W.center = { cx: 0, cy: 0 };
+    ensureLoaded(0, 0, true);
+    syncResources(); syncHazards();
+    if (typeof DFPath !== 'undefined' && DFPath.buildAllGrids) DFPath.buildAllGrids();
+    return next;
+  }
+
+  return { markMineGone, setLayer, W, CHUNK, LOAD_R, KEEP_R, newGame, genSeaLife, update, genChunk, chunkAt, ensureLoaded, hash3, cidx, key, OBJECTS: DF_WORLD_OBJECTS,
     get seed() { return W.seed; }, chunkData, loaded: () => W.chunks.size, diffs: () => W.diffs };
 })();
 
@@ -3224,7 +3697,8 @@ const DFFog = (() => {
   function player() { return (typeof DFSim !== 'undefined' && DFSim.isDeployed()) ? DFSim.sim : null; }
   function update(dt) {
     const P = player(); if (!P) return;
-    reveal(P.x, P.y, SIGHT);
+    const vis = SIGHT + ((P.stats && P.stats.visibilityBonus) || 0);
+    reveal(P.x, P.y, vis);
     if (F.ping) { F.ping.age += dt; if (F.ping.age > ENEMY_PING_SEC) F.ping = null; }
   }
   function onPing(x, y, r) {
@@ -3235,7 +3709,7 @@ const DFFog = (() => {
   function enemyVisible(x, y) {
     if (!F.enabled) return true;
     const P = player(); if (!P) return true;
-    const sensor = Math.max(SIGHT, 900);   // passive sensors reach further than sight
+    const sensor = Math.max(SIGHT, 900) + ((P.stats && P.stats.passiveBonus) || 0);   // passive sensors reach further than sight
     if (Math.hypot(x - P.x, y - P.y) <= sensor) return true;
     if (F.ping && Math.hypot(x - F.ping.x, y - F.ping.y) <= F.ping.r) return true;
     return false;
@@ -3554,6 +4028,48 @@ const DFAudio = (() => {
       tone(b, 'sine', 210, 120, t, 1.8, 0.12, 0.4);
       tone(b, 'sine', 315, 180, t + 0.1, 1.6, 0.04, 0.4);
       tone(b, 'sine', 150, 95, t + 1.4, 1.4, 0.08, 0.3);
+    },
+    // v0.20 incoming enemy torpedo warning ping
+    torpWarn(urgency) {
+      if (!ensure()) return; const t = ctx.currentTime;
+      const u = Math.max(0, Math.min(1, urgency || 0.4));
+      const f = 880 + u * 420;
+      tone(master, 'triangle', f, f * 0.92, t, 0.09, 0.07 + u * 0.06, 0.004);
+      tone(master, 'triangle', f * 1.12, f, t + 0.11, 0.08, 0.06 + u * 0.05, 0.004);
+    },
+    // v0.20 Cluster Cloud flak/chaff deployment
+    clusterBurst(tier) {
+      if (!ensure()) return; const t = ctx.currentTime;
+      const b = bus(0.35, 0.18, 0.25, 0.32);
+      const count = 2 + (tier || 1);
+      thump(b, t, 190, 58, 0.28, 0.55);
+      for (let i = 0; i < count; i++) {
+        noise(b, t + i * 0.07, 0.18, 0.26, 'bandpass', 1400 + i * 350, 1.1, 650);
+        tone(b, 'triangle', 420 + i * 110, 160, t + i * 0.07, 0.14, 0.12, 0.003);
+      }
+    },
+    // v0.20 Cluster Cloud torpedo intercept pop
+    clusterIntercept() {
+      if (!ensure()) return; const t = ctx.currentTime;
+      const b = bus(0.28);
+      noise(b, t, 0.16, 0.34, 'bandpass', 2200, 1.4, 800);
+      tone(b, 'sine', 960, 1380, t, 0.11, 0.12, 0.003);
+      thump(b, t, 160, 52, 0.18, 0.42);
+    },
+    // v0.21 depth layer dive / ascend hull creak + pressure sweep
+    diveTransition(dir) {
+      if (!ensure()) return; const t = ctx.currentTime;
+      const b = bus(0.55, 0.25, 0.35, 0.45);
+      const down = dir !== 'ascend';
+      thump(b, t, down ? 110 : 65, down ? 38 : 130, 0.9, 0.65);
+      noise(b, t + 0.05, 1.1, 0.22, 'lowpass', down ? 520 : 880, 1.0, down ? 140 : 420, 0.08);
+      tone(b, 'sine', down ? 260 : 180, down ? 120 : 340, t + 0.12, 0.95, 0.14, 0.06);
+    },
+    // v0.21 blocked at drop-off rim without required Pressure Refit
+    rimBlock() {
+      if (!ensure()) return; const t = ctx.currentTime;
+      thump(master, t, 95, 42, 0.26, 0.42);
+      tone(master, 'triangle', 320, 220, t + 0.04, 0.22, 0.12, 0.005);
     }
   };
 })();
@@ -3665,9 +4181,32 @@ const DFSubRenderer = (() => {
         c.fillRect(k * 3.2 - 0.9, vy + 4.5, 1.8, 0.6);
       }
     });
+    // v0.20 sculpted dorsal specular ridge & bevel highlight
+    const ridge = c.createLinearGradient(-f.beam * 0.18, 0, f.beam * 0.18, 0);
+    ridge.addColorStop(0, 'rgba(255,255,255,0)');
+    ridge.addColorStop(0.5, 'rgba(255,255,255,0.16)');
+    ridge.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = ridge;
+    c.fillRect(-f.beam * 0.18, -f.length * 0.46, f.beam * 0.36, f.length * 0.9);
+    // Lateral ballast louver grilles (port & starboard)
+    [-1, 1].forEach(side => {
+      for (let g2 = 0; g2 < 4; g2++) {
+        const ly = -f.length * 0.16 + g2 * 5.2;
+        c.fillStyle = 'rgba(0,0,0,.48)';
+        c.fillRect(side * (f.beam * 0.32) - 2, ly, 4, 2.2);
+        c.fillStyle = 'rgba(255,255,255,.14)';
+        c.fillRect(side * (f.beam * 0.32) - 2, ly + 2.2, 4, 0.6);
+      }
+    });
+    // Glowing reactor spine vents & bow navigation lights
+    const rPulse = 0.55 + 0.3 * Math.sin((t || 0) * 3.5);
+    c.fillStyle = alpha(paint.glass || '#6ae8ff', rPulse);
+    c.fillRect(-1.5, f.length * 0.12, 3, f.length * 0.11);
+    c.fillStyle = 'rgba(255,90,90,0.85)'; c.beginPath(); c.arc(-f.beam * 0.24, -f.length * 0.34, 1.3, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(90,255,170,0.85)'; c.beginPath(); c.arc(f.beam * 0.24, -f.length * 0.34, 1.3, 0, TAU); c.fill();
     // Trim stripe along the centreline.
-    c.fillStyle = alpha(paint.trim, 0.55);
-    c.fillRect(-1.1, -f.length * 0.42, 2.2, f.length * 0.12);
+    c.fillStyle = alpha(paint.trim, 0.62);
+    c.fillRect(-1.2, -f.length * 0.42, 2.4, f.length * 0.13);
     c.restore();
 
     // v0.05 hull-specific detailing (armor plates, carrier deck, facets)
@@ -3767,7 +4306,7 @@ const DFSubRenderer = (() => {
   /* ---------------- sticker drawing ---------------- */
   function drawWindow(c, s, paint, t) {
     const w = DF_WINDOWS[s.id]; if (!w) return;
-    c.save(); c.translate(s.x, s.y); c.rotate(s.rot || 0);
+    c.save(); c.translate(s.x, s.y); c.rotate(isFinite(s.angle) ? s.angle : (s.rot || 0));
     const glass = c.createRadialGradient(-2, -2, 1, 0, 0, Math.max(w.w, w.h));
     glass.addColorStop(0, '#ffffff'); glass.addColorStop(0.35, paint.glass); glass.addColorStop(1, shade(paint.glass, -0.6));
     c.lineWidth = 1.4; c.strokeStyle = '#0b141b';
@@ -3800,7 +4339,7 @@ const DFSubRenderer = (() => {
   }
 
   function drawFitting(c, s, paint, f) {
-    c.save(); c.translate(s.x, s.y); c.rotate(s.rot || 0);
+    c.save(); c.translate(s.x, s.y); c.rotate(isFinite(s.angle) ? s.angle : (s.rot || 0));
     c.lineWidth = 1.2; c.strokeStyle = shade(paint.dark, -0.3);
     if (s.id === 'h_pd_gun') {
       // v0.11 Auto Point-Defense Gun: armoured base + twin barrels
@@ -3808,11 +4347,14 @@ const DFSubRenderer = (() => {
       c.beginPath(); c.arc(0, 2, 6.2, 0, Math.PI * 2);
       c.fillStyle = shade(paint.base, -0.2); c.fill(); c.restore(); c.stroke();
       c.beginPath(); c.arc(0, 2, 3.4, 0, Math.PI * 2); c.fillStyle = shade(paint.light, -0.05); c.fill(); c.stroke();
+      c.save();
+      if (isFinite(s.aim)) c.rotate(s.aim - (isFinite(s.angle) ? s.angle : (s.rot || 0)));
       c.fillStyle = '#1a2630';
       c.fillRect(-3.1, -10.5, 2.2, 11); c.fillRect(0.9, -10.5, 2.2, 11);
       c.strokeStyle = '#9fe8ff'; c.lineWidth = 0.7;
       c.strokeRect(-3.1, -10.5, 2.2, 11); c.strokeRect(0.9, -10.5, 2.2, 11);
       c.fillStyle = '#ffd27a'; c.fillRect(-3.1, -10.8, 2.2, 1.2); c.fillRect(0.9, -10.8, 2.2, 1.2);
+      c.restore();
       c.fillStyle = '#7fe8ff'; c.beginPath(); c.arc(0, 2, 1.2, 0, Math.PI * 2); c.fill();
       c.restore();
       return;
@@ -3872,12 +4414,30 @@ const DFSubRenderer = (() => {
     drawWake(c, f, t, speedFrac);
     drawPropulsion(c, f, paint, t, speedFrac);
     if (o.stealth) c.globalAlpha = (o.alpha != null ? o.alpha : 1) * (0.55 + 0.1 * Math.sin(t * 5));
+    // v0.20 bow & stern hydroplane dive fins for crisp top-down silhouette
+    const bw = f.beam * 0.52, hl = f.length * 0.5;
+    [[-hl * 0.56, bw * 0.85, 5], [hl * 0.62, bw * 0.72, 4.5]].forEach(([py, pw, ph]) => {
+      [-1, 1].forEach(side => {
+        c.beginPath();
+        c.moveTo(side * (pw * 0.45), py - ph * 0.5);
+        c.lineTo(side * (pw + 7), py - ph * 0.15);
+        c.lineTo(side * (pw + 5.5), py + ph * 0.55);
+        c.lineTo(side * (pw * 0.45), py + ph * 0.45);
+        c.closePath();
+        c.fillStyle = shade(paint.base, -0.22); c.fill();
+        c.strokeStyle = alpha(paint.trim, 0.45); c.lineWidth = 0.8; c.stroke();
+      });
+    });
     hullPolys(f).forEach((pts, i) => paintHullShape(c, f, pts, paint, t));
     if (f.bridge) {  // catamaran bridge deck trim
       c.strokeStyle = alpha(paint.trim, 0.6); c.lineWidth = 0.8;
       tracePoly(c, f.bridge); c.stroke();
     }
     (build.stickers || []).forEach(s => {
+      if (s.id === 'h_pd_gun' && typeof DFSim !== 'undefined' && DFSim.sim && DFSim.sim.pdGuns) {
+        const g = DFSim.sim.pdGuns.find(q => Math.abs(q.x - s.x) < 0.6 && Math.abs(q.y - s.y) < 0.6);
+        if (g && isFinite(g.aim) && g.flash > 0) s.aim = g.aim;
+      }
       if (s.kind === 'fitting') drawFitting(c, s, paint, f);
       else drawWindow(c, s, paint, t);
     });
@@ -4043,6 +4603,93 @@ const DFSubRenderer = (() => {
       const pulse = 0.6 + 0.4 * Math.sin(t * 3);
       [[-1], [1]].forEach(s => { for (let i = 0; i < 4; i++) eDot(c, s[0] * (24 - i * 2), -40 + i * 26, 2.6, alpha(k.glow, pulse)); });
       eDot(c, -12, -70, 3, k.glow); eDot(c, 12, -70, 3, k.glow);
+    },
+    // v0.20 ATLANTIS SCOUT — sleek dart-winged recon hunter
+    atlantis_scout(c, k, t) {
+      // swept forward delta wings
+      ePoly(c, [[0, -86], [14, -46], [48, 8], [38, 22], [14, 14], [9, 68], [0, 82], [-9, 68], [-14, 14], [-38, 22], [-48, 8], [-14, -46]], k.body, shade(k.body, -0.45));
+      // dorsal bevel ridge
+      ePoly(c, [[0, -78], [8, -28], [6, 56], [0, 68], [-6, 56], [-8, -28]], shade(k.body, 0.2));
+      // forward sensor prongs
+      c.strokeStyle = k.accent; c.lineWidth = 2.2;
+      c.beginPath(); c.moveTo(-7, -70); c.lineTo(-12, -92); c.moveTo(7, -70); c.lineTo(12, -92); c.stroke();
+      // wing trim stripes + louvers
+      c.strokeStyle = alpha(k.accent, 0.75); c.lineWidth = 1.4;
+      c.beginPath(); c.moveTo(-36, 12); c.lineTo(-14, -22); c.moveTo(36, 12); c.lineTo(14, -22); c.stroke();
+      // recon dome & dual thruster glow
+      const p = 0.65 + 0.35 * Math.sin(t * 5);
+      eDot(c, 0, -32, 6, k.belly); eDot(c, 0, -32, 3.2, alpha(k.glow, p));
+      eDot(c, -6, 74, 3, alpha(k.glow, p)); eDot(c, 6, 74, 3, alpha(k.glow, p));
+    },
+    // v0.20 ATLANTIS MINE-LAYER — boxy armored industrial sub with aft mine racks
+    atlantis_minelayer(c, k, t) {
+      // broad boxy hull
+      ePoly(c, [[-14, -76], [14, -76], [30, -48], [34, 40], [26, 74], [-26, 74], [-34, 40], [-30, -48]], k.body, shade(k.body, -0.45));
+      // armored central superstructure
+      ePoly(c, [[-16, -54], [16, -54], [20, 26], [-20, 26]], shade(k.body, 0.16), shade(k.body, -0.4));
+      // hull panel seams
+      c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1.4;
+      [-28, -4, 20, 44].forEach(y => { c.beginPath(); c.moveTo(-30, y); c.lineTo(30, y); c.stroke(); });
+      // twin aft mine-laying rack chutes with visible mines
+      [-14, 14].forEach(rx => {
+        c.fillStyle = '#0d1a20'; c.fillRect(rx - 6, 30, 12, 40);
+        c.strokeStyle = k.accent; c.lineWidth = 1.2; c.strokeRect(rx - 6, 30, 12, 40);
+        for (let m = 0; m < 3; m++) { eDot(c, rx, 38 + m * 12, 3.5, '#ff9f43'); eDot(c, rx, 38 + m * 12, 1.4, '#fff2b0'); }
+      });
+      // hazard beacons + bridge viewport
+      const blink = 0.45 + 0.55 * Math.abs(Math.sin(t * 4));
+      eDot(c, -22, -40, 3.2, alpha('#ffba42', blink)); eDot(c, 22, -40, 3.2, alpha('#ffba42', blink));
+      c.fillStyle = k.belly; c.fillRect(-10, -44, 20, 6);
+    },
+    // v0.20 ATLANTIS SHIELD CRUISER — broad armored emitter cruiser
+    atlantis_shield_cruiser(c, k, t) {
+      // wide armored hull + flanking shield sponsons
+      ePoly(c, [[0, -86], [20, -68], [42, -26], [44, 34], [24, 76], [0, 86], [-24, 76], [-44, 34], [-42, -26], [-20, -68]], k.body, shade(k.body, -0.45));
+      // sculpted armored carapace
+      ePoly(c, [[0, -72], [18, -36], [22, 40], [0, 68], [-22, 40], [-18, -36]], shade(k.body, 0.2), shade(k.body, -0.35));
+      // seam lines & armor ribs
+      c.strokeStyle = alpha(k.accent, 0.55); c.lineWidth = 1.5;
+      [-40, -10, 20, 48].forEach(y => { c.beginPath(); c.moveTo(-34, y); c.lineTo(34, y); c.stroke(); });
+      // four glowing directional shield emitter pylons
+      const p = 0.6 + 0.4 * Math.sin(t * 3.8);
+      [[-34, -22], [34, -22], [-34, 28], [34, 28]].forEach(([px, py]) => {
+        eDot(c, px, py, 7, shade(k.body, -0.35));
+        eDot(c, px, py, 4.2, alpha(k.glow, p));
+      });
+      // forward twin torpedo tubes & central bridge tower
+      c.fillStyle = '#09151c'; c.fillRect(-13, -84, 5, 14); c.fillRect(8, -84, 5, 14);
+      ePoly(c, [[0, -28], [10, -10], [8, 16], [-8, 16], [-10, -10]], shade(k.body, -0.25), k.accent);
+      eDot(c, 0, -14, 4.5, k.belly);
+    },
+    // v0.20 ATLANTIS DREADNOUGHT — imposing twin-hulled crested boss flagship
+    atlantis_dreadnought(c, k, t) {
+      // twin armored outrigger hulls
+      [-1, 1].forEach(s => {
+        ePoly(c, [[s * 24, -84], [s * 46, -54], [s * 54, 10], [s * 46, 68], [s * 26, 86], [s * 18, 48], [s * 18, -56]], shade(k.body, -0.1), shade(k.body, -0.5));
+        // outrigger armor ribs & vents
+        c.strokeStyle = alpha(k.accent, 0.7); c.lineWidth = 1.6;
+        for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(s * 22, -46 + i * 28); c.lineTo(s * 48, -38 + i * 28); c.stroke(); }
+        // stern heavy thruster glow
+        eDot(c, s * 34, 82, 6, alpha(k.glow, 0.7 + 0.3 * Math.sin(t * 5)));
+      });
+      // central command hull & armored prow
+      ePoly(c, [[0, -98], [22, -72], [28, -14], [24, 62], [0, 90], [-24, 62], [-28, -14], [-22, -72]], k.body, k.accent);
+      // golden crest plates
+      ePoly(c, [[0, -86], [14, -52], [16, 22], [0, 52], [-16, 22], [-14, -52]], shade(k.body, 0.22), k.accent);
+      // triple forward weapon batteries
+      [-14, 0, 14].forEach(tx => {
+        c.fillStyle = '#09161e'; c.fillRect(tx - 3, -94, 6, 16);
+        c.fillStyle = k.accent; c.fillRect(tx - 2, -94, 4, 3);
+      });
+      // central reactor spire & glowing emitter nodes
+      const p = 0.65 + 0.35 * Math.sin(t * 3.2);
+      eDot(c, 0, -16, 12, shade(k.body, -0.4));
+      eDot(c, 0, -16, 7.5, alpha(k.glow, p));
+      eDot(c, 0, -16, 3.5, '#ffffff');
+      [[-40, -18], [40, -18], [-40, 32], [40, 32]].forEach(([px, py]) => {
+        eDot(c, px, py, 5.5, k.accent);
+        eDot(c, px, py, 3.2, alpha(k.glow, p));
+      });
     }
   };
 
@@ -4112,7 +4759,12 @@ const DFSim = (() => {
     // ---- v0.11 ----
     shieldImpacts: [],                 // directional shield-arc impact flashes {arc, t, life, frac, hull, strength}
     pdGuns: [], pdShots: [], pdMode: 'both', pdDraw: 0,
-    selectedRaider: null, raiderSeq: 0
+    selectedRaider: null, raiderSeq: 0,
+    // ---- v0.20 Cluster Cloud, floating popups & torpedo warnings ----
+    clusterClouds: [], clusterAmmo: 0, clusterMax: 0, clusterCd: 0, interceptedCount: 0,
+    popups: [], torpWarnCd: 0,
+    // ---- v0.21 4-layer Drop-Off Depth System ----
+    depthLayer: 1, depthM: 240, transition: null, rimWarning: null, rimWarnCd: 0, victoryBanner: null
   };
   const SYS_KEYS = ['propulsion', 'shields', 'sonar', 'weapons'];
 
@@ -4124,11 +4776,26 @@ const DFSim = (() => {
     return !!c && !c.none;
   }
 
-  function deploy(build, map) {
+  function raiderStockMax() {
+    const rd = sim.stats && sim.stats.components && sim.stats.components.raider;
+    if (!rd || rd.none) return 0;
+    const tier = rd.tier || 1;
+    return tier >= 3 ? 7 : tier === 2 ? 5 : 3;
+  }
+
+  function deploy(build, map, opts) {
+    const refit = !!(opts && opts.refit) && sim.deployed && typeof DFWorld !== 'undefined' && DFWorld.W && DFWorld.W.map;
+    const wasDocked = !!sim.dockedForRefit;
+    const keepTorp = sim.torpAmmo, keepRaider = sim.raiderStock;
     sim.build = dfSanitizeBuild(build);
     sim.stats = dfBuildStats(sim.build);
     sim.deployed = true;
-    sim.x = 0; sim.y = 0; sim.heading = 0; sim.speed = 0; sim.target = null; sim.throttleKts = 0;
+    const keepX = sim.x, keepY = sim.y, keepH = sim.heading, keepLayer = sim.depthLayer || 1, keepDepth = sim.depthM;
+    if (!refit) {
+      sim.x = 0; sim.y = -70; sim.heading = 180; sim.speed = 0; sim.target = null; sim.throttleKts = 0;   // v0.22: start just outside Home Dock, facing open water
+    } else {
+      sim.speed = 0; sim.target = null; sim.throttleKts = 0;
+    }
     sim.reverse = false; sim.turnLock = 0; sim.turnLockAge = 0; sim.lastScrapeT = -10; sim.reefAvoid = false;   // v0.12
     sim.evasive = false; sim.weaveOff = 0; sim.evadePhase = 0; sim.breakMode = false; sim.breakClearT = 0; sim.wallSide = 0; sim.wallT = 0; sim.reefEsc = false; sim.reefCtxT = null;   // v0.13
     sim.shieldsOn = true; sim.stealthOn = false;
@@ -4137,7 +4804,7 @@ const DFSim = (() => {
     sim.bursts = []; sim.torpedoes = []; sim.mines = []; sim.fx = [];
     sim.hetActive = 0; sim.collisions = 0; sim.t = 0;
     sim.map = map || ((typeof getSeabedMap === 'function') ? getSeabedMap() : null);
-    if (typeof DFWorld !== 'undefined') DFWorld.newGame();   // v0.14: every launch is a fresh seeded ocean
+    if (!refit && typeof DFWorld !== 'undefined') DFWorld.newGame();   // v0.22: refit keeps the current ocean
     // v0.05 reset ship mods
     sim.hullMax = sim.stats.hullMax; sim.hullHP = sim.hullMax;
     SYS_KEYS.forEach(k => { sim.systems[k] = 100; });
@@ -4147,8 +4814,35 @@ const DFSim = (() => {
     sim.diversOn = false; sim.diverPhase = 0;
     // v0.11 reset
     sim.shieldImpacts = []; sim.pdShots = []; sim.pdDraw = 0; sim.selectedRaider = null; sim.raiderSeq = 0;
+    const cc = sim.stats.components.cluster;
+    sim.clusterClouds = []; sim.clusterMax = (cc && !cc.none) ? (cc.ammo || 0) : 0; sim.clusterAmmo = sim.clusterMax; sim.clusterCd = 0; sim.interceptedCount = 0;
+    sim.popups = []; sim.torpWarnCd = 0;
+    if (!refit) { sim.depthLayer = 1; sim.depthM = 240; sim.victoryBanner = null; }
+    else { sim.depthLayer = keepLayer; sim.depthM = keepDepth; sim.x = keepX; sim.y = keepY; sim.heading = keepH; }
+    sim.transition = null; sim.rimWarning = null; sim.rimWarnCd = 0; sim.rimPulse = 0;
+    sim.inDockZone = false; sim.dockedForRefit = false;
+    if (refit && opts && opts.undockAtHome) {
+      if (sim.depthLayer !== 1 && typeof DFWorld !== 'undefined' && DFWorld.setLayer) DFWorld.setLayer(1);
+      sim.depthLayer = 1; sim.depthM = 240;
+      sim.x = 0; sim.y = -70; sim.heading = 180;
+    }
+    // Dock refit perk: top off hull, shields and countermeasure ammo
+    sim.hullHP = sim.hullMax;
+    ARCS.forEach(a => { sim.shields[a] = fitted('shields') ? sim.stats.shieldStrength : 0; });
+    sim.decoyAmmo = sim.stats.components.decoy.ammo || 0;
+    sim.clusterAmmo = sim.clusterMax;
+    sim.torpMax = sim.stats.torpMax || 12;
+    sim.raiderMax = raiderStockMax();
+    if (refit && !wasDocked) {
+      sim.torpAmmo = Math.max(0, Math.min(sim.torpMax, keepTorp == null ? sim.torpMax : keepTorp));
+      sim.raiderStock = Math.max(0, Math.min(sim.raiderMax, keepRaider == null ? sim.raiderMax : keepRaider));
+    } else {
+      sim.torpAmmo = sim.torpMax;
+      sim.raiderStock = sim.raiderMax;
+    }
+    sim.refitLaunch = refit;
     if (!sim.pdMode) sim.pdMode = 'both';
-    sim.pdGuns = (sim.build.stickers || []).filter(s => s.kind === 'fitting' && s.id === 'h_pd_gun').map((s, i) => ({ x: s.x, y: s.y, cd: 0.3 + i * 0.15, flash: 0, idx: i }));
+    sim.pdGuns = (sim.build.stickers || []).filter(s => s.kind === 'fitting' && s.id === 'h_pd_gun').map((s, i) => ({ x: s.x, y: s.y, angle: isFinite(s.angle) ? s.angle : (s.rot || 0), aim: 0, cd: 0.3 + i * 0.15, flash: 0, idx: i }));
     if (!fitted('shields')) { sim.shieldsOn = false; ARCS.forEach(a => { sim.shields[a] = 0; }); }
     if (!fitted('stealth')) sim.stealthOn = false;
     dfRegisterBuildAsClass(sim.build);
@@ -4242,6 +4936,8 @@ const DFSim = (() => {
       throttle: top > 0 ? Math.min(1, Math.abs(sim.throttleKts) / top) : 0,
       shieldsOn: sim.shieldsOn, stealthOn: sim.stealthOn
     });
+    const hullMW = (sim.stats && sim.stats.hullDrawMW) || 0;
+    if (hullMW) { b.parts.hullParts = hullMW; b.draw += hullMW; b.surplus = b.output - b.draw; b.valid = b.draw <= b.output + 1e-9; }
     let burst = sim.bursts.reduce((s, x) => s + x.mw, 0);
     // v0.05 sustained draws: latched tether, raiders away from the bay, repair divers outside.
     const hp = sim.harpoon;
@@ -4541,6 +5237,10 @@ const DFSim = (() => {
     updateDecoys(dt);
     updateDivers(dt);
     updatePD(dt);   // v0.11 auto point-defense guns
+    updateClusterClouds(dt);   // v0.20 Cluster Cloud torpedo countermeasure
+    updatePopups(dt);          // v0.20 floating combat/reward popups
+    updateTorpWarnings(dt);    // v0.20 incoming torpedo audio alerts
+    updateDepthAndRim(dt);     // v0.21 drop-off rim & dive/ascend transitions
     for (let i = sim.fx.length - 1; i >= 0; i--) { sim.fx[i].t += dt; if (sim.fx[i].t > 0.9) sim.fx.splice(i, 1); }
     for (let i = sim.shieldImpacts.length - 1; i >= 0; i--) { sim.shieldImpacts[i].t += dt; if (sim.shieldImpacts[i].t > sim.shieldImpacts[i].life) sim.shieldImpacts.splice(i, 1); }
   }
@@ -4568,6 +5268,8 @@ const DFSim = (() => {
   function fireTorpedo(dir) {
     if (!sim.deployed) return null;
     if (!fitted('torpedo')) return null;
+    if ((sim.torpAmmo || 0) <= 0) { emit('no_torpedoes', null); return null; }
+    sim.torpAmmo--;
     const tp = sim.stats.torpedo, f = getFuselage(sim.build.fuselage);
     const heading = dir === 'aft' ? (sim.heading + 180) % 360 : sim.heading;
     const off = (dir === 'aft' ? -1 : 1) * (f.length / 2 + 6);
@@ -4801,6 +5503,8 @@ const DFSim = (() => {
     if (!fitted('raider')) return { ok: false, reason: 'not fitted' };
     const active = sim.raiders.filter(r => r.state !== 'docked').length;
     if (active >= rd.bays) return { ok: false, reason: 'all bays out' };
+    if ((sim.raiderStock || 0) <= 0) return { ok: false, reason: 'no raiders — restock at Home Dock' };
+    sim.raiderStock--;
     const v = fwd(), f = getFuselage(sim.build.fuselage);
     let tx, ty, label;
     if (target && isFinite(target.x) && isFinite(target.y) && Math.hypot(target.x - sim.x, target.y - sim.y) > 60) { tx = target.x; ty = target.y; label = 'waypoint'; }
@@ -4860,7 +5564,7 @@ const DFSim = (() => {
         }
       } else if (r.state === 'returning') {
         steerToward(r, sim.x, sim.y, 140, dt); moveAlong(r, r.speed * 1.1, dt);
-        if (Math.hypot(sim.x - r.x, sim.y - r.y) < 35) { sim.raiders.splice(i, 1); emit('raider_docked', null); }
+        if (Math.hypot(sim.x - r.x, sim.y - r.y) < 35) { sim.raiders.splice(i, 1); sim.raiderStock = Math.min(sim.raiderMax || 0, (sim.raiderStock || 0) + 1); emit('raider_docked', null); }
       }
     }
   }
@@ -4952,15 +5656,24 @@ const DFSim = (() => {
       const gw = pdGunWorld(g);
       let target = null, kind = null, bd = PD.range;
       const wantTorps = sim.pdMode !== 'enemies', wantEnemies = sim.pdMode !== 'torps';
+      const inArc = (tx, ty) => {
+        const face = ((sim.heading || 0) * Math.PI / 180) + (g.angle || 0);
+        const brg = Math.atan2(tx - gw.x, -(ty - gw.y));
+        let d = brg - face;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        return Math.abs(d) <= 95 * Math.PI / 180;
+      };
       if (wantTorps && E) {
-        E.torpedoes.forEach(tp => { const d = Math.hypot(tp.x - sim.x, tp.y - sim.y); if (d < bd) { bd = d; target = tp; kind = 'torp'; } });
+        E.torpedoes.forEach(tp => { const d = Math.hypot(tp.x - sim.x, tp.y - sim.y); if (d < bd && inArc(tp.x, tp.y)) { bd = d; target = tp; kind = 'torp'; } });
       }
       if (!target && wantEnemies) {
         bd = PD.range;
-        if (E) DFEnemies.live().forEach(e => { const d = Math.hypot(e.x - sim.x, e.y - sim.y) - e.cls.hullRadius * 0.5; if (d < bd) { bd = d; target = e; kind = 'enemy'; } });
-        if (typeof DFHazards !== 'undefined' && DFHazards.activeSquids) DFHazards.activeSquids().forEach(q => { const d = Math.hypot(q.x - sim.x, q.y - sim.y); if (d < bd) { bd = d; target = q; kind = 'squid'; } });
+        if (E) DFEnemies.live().forEach(e => { const d = Math.hypot(e.x - sim.x, e.y - sim.y) - e.cls.hullRadius * 0.5; if (d < bd && inArc(e.x, e.y)) { bd = d; target = e; kind = 'enemy'; } });
+        if (typeof DFHazards !== 'undefined' && DFHazards.activeSquids) DFHazards.activeSquids().forEach(q => { const d = Math.hypot(q.x - sim.x, q.y - sim.y); if (d < bd && inArc(q.x, q.y)) { bd = d; target = q; kind = 'squid'; } });
       }
       if (!target) { g.cd = 0.12; return; }
+      g.aim = Math.atan2(target.x - gw.x, -(target.y - gw.y)) - ((sim.heading || 0) * Math.PI / 180);
       g.cd = PD.cooldown * slow;
       g.flash = 0.15;
       sim.pdDraw += PD.burstMW * 0.5;
@@ -5033,8 +5746,257 @@ const DFSim = (() => {
     sim.diverPhase += dt;
     if (!sim.diversOn) return;
     const rp = sim.stats.components.repair, factor = sim.power ? sim.power.factor : 1;
-    if (sim.hullHP < sim.hullMax) sim.hullHP = Math.min(sim.hullMax, sim.hullHP + rp.rate * factor * dt);
+    if (sim.hullHP < sim.hullMax) sim.hullHP = Math.min(sim.hullMax, sim.hullHP + rp.rate * (1 + ((sim.stats && sim.stats.repairBonus) || 0)) * factor * dt);
     SYS_KEYS.forEach(k => { if (sim.systems[k] < 100) sim.systems[k] = Math.min(100, sim.systems[k] + rp.sysRate * 2 * factor * dt); });
+  }
+
+
+  /* =====================================================================
+     v0.20 CLUSTER CLOUD COUNTERMEASURE, POPUPS & INCOMING TORPEDO WARNINGS
+     ===================================================================== */
+  function pushPopup(x, y, text, color, opts) {
+    if (!isFinite(x) || !isFinite(y) || !text) return;
+    const o = opts || {};
+    sim.popups.push({ x, y, text: String(text), color: color || '#d8fffa', t: 0, life: o.life || 1.35, big: !!o.big });
+    if (sim.popups.length > 36) sim.popups.shift();
+  }
+  function updatePopups(dt) {
+    for (let i = sim.popups.length - 1; i >= 0; i--) {
+      sim.popups[i].t += dt;
+      if (sim.popups[i].t >= sim.popups[i].life) sim.popups.splice(i, 1);
+    }
+  }
+
+  function incomingTorpedoes() {
+    if (!sim.deployed || typeof DFEnemies === 'undefined' || !DFEnemies.E || !DFEnemies.E.torpedoes) return [];
+    const out = [];
+    const list = DFEnemies.E.torpedoes;
+    for (let i = 0; i < list.length; i++) {
+      const tp = list[i];
+      if (!tp || !isFinite(tp.x) || !isFinite(tp.y)) continue;
+      const dx = tp.x - sim.x, dy = tp.y - sim.y;
+      const dist = Math.hypot(dx, dy);
+      if (!isFinite(dist) || dist > 1650) continue;
+      const rad = (tp.heading || 0) * Math.PI / 180;
+      const vx = Math.sin(rad) * (tp.speed || 70), vy = -Math.cos(rad) * (tp.speed || 70);
+      // dot product of velocity with vector from torpedo toward player
+      const inv = dist > 1e-3 ? 1 / dist : 0;
+      const closing = vx * (-dx * inv) + vy * (-dy * inv);
+      if (closing <= 5 && dist > 320) continue;
+      let bearing = Math.atan2(dx, -dy) * 180 / Math.PI;
+      if (bearing < 0) bearing += 360;
+      const eta = closing > 1 ? dist / closing : dist / Math.max(1, tp.speed || 70);
+      const urgency = Math.max(0, Math.min(1, 1 - dist / 1400));
+      out.push({ tp, dist, bearing, urgency, eta });
+    }
+    out.sort((a, b) => a.dist - b.dist);
+    return out;
+  }
+
+  function updateTorpWarnings(dt) {
+    if (sim.torpWarnCd > 0) sim.torpWarnCd = Math.max(0, sim.torpWarnCd - dt);
+    const inc = incomingTorpedoes();
+    if (!inc.length || sim.torpWarnCd > 0) return;
+    const top = inc[0];
+    if (typeof DFAudio !== 'undefined' && DFAudio.torpWarn) DFAudio.torpWarn(top.urgency);
+    sim.torpWarnCd = Math.max(0.45, 1.55 - top.urgency * 1.05);
+  }
+
+  function deployClusterCloud() {
+    if (!sim.deployed) return { ok: false, reason: 'no vessel' };
+    if (!fitted('cluster')) return { ok: false, reason: 'not fitted' };
+    if (sim.clusterAmmo <= 0) return { ok: false, reason: 'empty' };
+    if (sim.clusterCd > 0) return { ok: false, reason: 'recharging' };
+    const cc = sim.stats.components.cluster;
+    const inc = incomingTorpedoes();
+    let dirX = Math.sin(sim.heading * Math.PI / 180), dirY = -Math.cos(sim.heading * Math.PI / 180);
+    if (inc.length) {
+      const b = inc[0].bearing * Math.PI / 180;
+      dirX = Math.sin(b); dirY = -Math.cos(b);
+    }
+    const bursts = Math.max(1, cc.bursts || 1);
+    const baseOff = inc.length ? Math.min(110, inc[0].dist * 0.4) : 45;
+    for (let k = 0; k < bursts; k++) {
+      const spreadA = bursts === 1 ? 0 : ((k - (bursts - 1) / 2) * 0.65);
+      const ca = Math.cos(spreadA), sa = Math.sin(spreadA);
+      const ox = (dirX * ca - dirY * sa) * (baseOff + k * 28);
+      const oy = (dirX * sa + dirY * ca) * (baseOff + k * 28);
+      const flecks = [];
+      for (let f = 0; f < 14; f++) flecks.push({ a: (f / 14) * Math.PI * 2 + Math.random() * 0.4, d: 0.25 + Math.random() * 0.72, sz: 1.5 + Math.random() * 2.5 });
+      sim.clusterClouds.push({
+        x: sim.x + ox, y: sim.y + oy,
+        r: 22, maxR: cc.radius || 135,
+        age: 0, life: cc.duration || 3.5,
+        tier: cc.tier || 1, flecks
+      });
+    }
+    sim.clusterAmmo--;
+    sim.clusterCd = cc.cooldown || 7;
+    addBurst(cc.burstMW || 2, 0.9);
+    if (typeof DFAudio !== 'undefined' && DFAudio.clusterBurst) DFAudio.clusterBurst(cc.tier || 1);
+    emit('cluster', { ammo: sim.clusterAmmo, tier: cc.tier || 1 });
+    return { ok: true, ammo: sim.clusterAmmo, clouds: bursts };
+  }
+
+  function updateClusterClouds(dt) {
+    if (sim.clusterCd > 0) sim.clusterCd = Math.max(0, sim.clusterCd - dt);
+    const torps = (typeof DFEnemies !== 'undefined' && DFEnemies.E && DFEnemies.E.torpedoes) ? DFEnemies.E.torpedoes : null;
+    for (let i = sim.clusterClouds.length - 1; i >= 0; i--) {
+      const cl = sim.clusterClouds[i];
+      cl.age += dt;
+      const grow = Math.min(1, cl.age / 0.45);
+      cl.r = 22 + (cl.maxR - 22) * (1 - Math.pow(1 - grow, 3));
+      if (torps && cl.age <= cl.life) {
+        for (let j = torps.length - 1; j >= 0; j--) {
+          const tp = torps[j];
+          if (!tp) continue;
+          if (Math.hypot(tp.x - cl.x, tp.y - cl.y) <= cl.r + 14) {
+            torps.splice(j, 1);
+            sim.interceptedCount++;
+            sim.fx.push({ kind: 'torp_hit', x: tp.x, y: tp.y, t: 0, color: '#6ae8ff' });
+            pushPopup(tp.x, tp.y, 'INTERCEPTED!', '#7fffe8', { big: true, life: 1.5 });
+            if (typeof DFAudio !== 'undefined' && DFAudio.clusterIntercept) DFAudio.clusterIntercept();
+            emit('torp_intercepted', { x: tp.x, y: tp.y, count: sim.interceptedCount });
+          }
+        }
+      }
+      if (cl.age > cl.life + 0.6) sim.clusterClouds.splice(i, 1);
+    }
+  }
+
+
+  /* =====================================================================
+     v0.21 FOUR-LAYER DROP-OFF DEPTH SYSTEM (DIVE / ASCEND / RIM BOUNDARY)
+     ===================================================================== */
+  function pressureTier() {
+    if (!sim.stats || !sim.stats.components || !sim.stats.components.pressure) return 0;
+    const pr = sim.stats.components.pressure;
+    return pr.none ? 0 : (pr.tier || 0);
+  }
+
+  function enterLayer(layerId) {
+    const next = Math.max(1, Math.min(4, Number(layerId) || 1));
+    const L = (typeof DFDepth !== 'undefined') ? DFDepth.getLayer(next) : { id: next, name: 'Layer ' + next, depthM: 240 };
+    sim.depthLayer = next;
+    sim.depthM = L.depthM || 240;
+    sim.x = 0; sim.y = 0; sim.target = null; sim.speed = Math.min(sim.speed, 6);
+    sim.torpedoes = []; sim.mines = []; sim.clusterClouds = [];
+    if (typeof DFEnemies !== 'undefined') DFEnemies.clear();
+    if (typeof DFWorld !== 'undefined' && DFWorld.setLayer) DFWorld.setLayer(next);
+    if (typeof DFFog !== 'undefined' && DFFog.reset) DFFog.reset();
+    // Layer 4 Final Boss Layer: spawn the Atlantis Dreadnought guarding the Hadal Vault
+    if (next === 4 && typeof DFEnemies !== 'undefined') {
+      DFEnemies.spawn('atlantis_dreadnought', { x: 0, y: -980, heading: 180 });
+    }
+    emit('layer_changed', { layer: next, def: L });
+    return next;
+  }
+
+  function startTransition(dir, targetLayer) {
+    if (sim.transition) return false;
+    const next = Math.max(1, Math.min(4, Number(targetLayer) || 1));
+    if (next === sim.depthLayer) return false;
+    sim.transition = { dir: dir === 'ascend' ? 'ascend' : 'dive', fromLayer: sim.depthLayer, toLayer: next, t: 0, dur: 1.35, swapped: false };
+    sim.target = null;
+    if (typeof DFAudio !== 'undefined' && DFAudio.diveTransition) DFAudio.diveTransition(sim.transition.dir);
+    emit('depth_transition', sim.transition);
+    return true;
+  }
+
+  function ascendLayer() {
+    if (!sim.deployed || sim.transition) return { ok: false, reason: 'busy' };
+    if (sim.depthLayer <= 1) return { ok: false, reason: 'surface' };
+    startTransition('ascend', sim.depthLayer - 1);
+    return { ok: true, toLayer: sim.depthLayer - 1 };
+  }
+
+  const HOME_DOCK = { x: 0, y: -300, zoneR: 220, undockX: 0, undockY: -70, undockHeading: 180 };
+  function dockDistance() { return Math.hypot(sim.x - HOME_DOCK.x, sim.y - HOME_DOCK.y); }
+  function inDockZone() { return !!(sim.deployed && (sim.depthLayer || 1) === 1 && dockDistance() <= HOME_DOCK.zoneR); }
+  function dockAndRefit() {
+    if (!inDockZone()) return { ok: false, reason: 'not in dock zone' };
+    sim.hullHP = sim.hullMax;
+    ARCS.forEach(a => { sim.shields[a] = fitted('shields') ? sim.stats.shieldStrength : 0; });
+    sim.decoyAmmo = sim.stats.components.decoy ? (sim.stats.components.decoy.ammo || 0) : 0;
+    sim.clusterAmmo = sim.clusterMax || 0;
+    sim.torpMax = sim.stats.torpMax || sim.torpMax || 12;
+    sim.torpAmmo = sim.torpMax;
+    sim.raiderMax = raiderStockMax();
+    sim.raiderStock = sim.raiderMax;
+    sim.speed = 0; sim.target = null; sim.throttleKts = 0;
+    sim.dockedForRefit = true;
+    emit('docked', HOME_DOCK);
+    return { ok: true };
+  }
+
+  function updateDepthAndRim(dt) {
+    if (sim.rimWarnCd > 0) sim.rimWarnCd = Math.max(0, sim.rimWarnCd - dt);
+    if (sim.rimWarning) { sim.rimWarning.t += dt; if (sim.rimWarning.t >= sim.rimWarning.life) sim.rimWarning = null; }
+    if (sim.victoryBanner) { sim.victoryBanner.t += dt; if (sim.victoryBanner.t >= sim.victoryBanner.life) sim.victoryBanner = null; }
+
+    if (sim.transition) {
+      const tr = sim.transition;
+      tr.t += dt;
+      if (!tr.swapped && tr.t >= tr.dur * 0.45) {
+        tr.swapped = true;
+        enterLayer(tr.toLayer);
+      }
+      if (tr.t >= tr.dur) sim.transition = null;
+      return;
+    }
+
+    if (typeof DFDepth === 'undefined') return;
+    const seed = (typeof DFWorld !== 'undefined' && DFWorld.W) ? DFWorld.W.seed : 17;
+    const rim = DFDepth.checkRim(sim.x, sim.y, sim.depthLayer, seed);
+    sim.inDockZone = inDockZone();
+    const layerNow = DFDepth.getLayer(sim.depthLayer);
+    if (layerNow.hasDropoff && rim.margin < 90) {
+      const nearChk = DFDepth.canDescend(pressureTier(), sim.depthLayer);
+      if (!nearChk.ok) {
+        sim.rimPulse = Math.min(1, (sim.rimPulse || 0) + dt * 3);
+        sim.rimWarning = { text: 'HULL PRESSURE LIMIT — Install ' + nearChk.reqName + ' at Home Dock to descend', reqName: nearChk.reqName, t: 0, life: 99, pulse: true };
+        if (sim.rimWarnCd <= 0) {
+          sim.rimWarnCd = 3.2;
+          if (typeof DFAudio !== 'undefined' && DFAudio.rimBlock) DFAudio.rimBlock();
+        }
+      } else sim.rimPulse = Math.max(0, (sim.rimPulse || 0) - dt * 2);
+    } else {
+      sim.rimPulse = Math.max(0, (sim.rimPulse || 0) - dt * 2.5);
+      if (sim.rimWarning && sim.rimWarning.pulse && rim.margin > 150) sim.rimWarning = null;
+    }
+    if (!rim.outside) return;
+
+    const L = DFDepth.getLayer(sim.depthLayer);
+    if (L.hasDropoff) {
+      const chk = DFDepth.canDescend(pressureTier(), sim.depthLayer);
+      if (chk.ok) {
+        startTransition('dive', chk.nextLayer.id);
+        return;
+      }
+      // Blocked without required Pressure Refit: gently push back inside the shelf rim (no stuck jitter)
+      const safeR = Math.max(100, rim.rimR - 22);
+      sim.x = -rim.nx * safeR;
+      sim.y = -rim.ny * safeR;
+      if (sim.target && Math.hypot(sim.target.x, sim.target.y) >= rim.rimR - 30) sim.target = null;
+      if (sim.rimWarnCd <= 0) {
+        sim.rimWarnCd = 2.6;
+        const msg = 'HULL PRESSURE LIMIT — Install ' + chk.reqName + ' at Home Dock to descend';
+        sim.rimWarning = { text: msg, reqName: chk.reqName, t: 0, life: 99, pulse: true };
+        sim.rimPulse = 1;
+        if (typeof DFAudio !== 'undefined' && DFAudio.rimBlock) DFAudio.rimBlock();
+        emit('rim_blocked', { msg, reqTier: chk.reqTier, reqName: chk.reqName, nextLayer: chk.nextLayer });
+      }
+    } else {
+      // Layer 4 arena trench wall
+      const safeR = Math.max(100, rim.rimR - 24);
+      sim.x = -rim.nx * safeR;
+      sim.y = -rim.ny * safeR;
+      if (sim.target && Math.hypot(sim.target.x, sim.target.y) >= rim.rimR - 30) sim.target = null;
+      if (sim.rimWarnCd <= 0) {
+        sim.rimWarnCd = 3.0;
+        sim.rimWarning = { text: 'Hadal trench wall — no deeper drop-off beyond this arena.', t: 0, life: 3.0 };
+      }
+    }
   }
 
   function sonarBurst() { if (sim.stats && fitted('sonar')) addBurst(sim.stats.components.sonar.burstMW, sim.stats.components.sonar.burstSec); }
@@ -5045,6 +6007,8 @@ const DFSim = (() => {
     fireTorpedo, dropMine, sonarBurst, dischargeBurst, currentDraw, rockPush,
     fireSonic, fireHarpoon, releaseHarpoon, toggleHarpoonReel, launchRaider, recallRaiders, raiderStatus,
     deployDecoy, decoySpoofAt, toggleDivers, damageHull,
+    deployClusterCloud, updateClusterClouds, incomingTorpedoes, pushPopup,
+    pressureTier, enterLayer, startTransition, ascendLayer, HOME_DOCK, inDockZone, dockAndRefit, dockDistance,
     toggleEvasive, EVASIVE, REEF_ESCAPE, setReverse, isReverse, reefAvoid, REV_FRAC, revSpeed, fitted, recordShieldImpact, arcForImpact, updatePD, setPdMode, cyclePdMode, pdPowerOk, PD,
     raiderAt, selectRaider, deselectRaider, selectedRaider, commandRaider, liveRaiders, raiderNumber, guardPos,
     on(fn) { listeners.push(fn); },
@@ -5201,6 +6165,10 @@ const DFEnemies = (() => {
     if (!e.shieldImpacts) e.shieldImpacts = [];
     e.shieldImpacts.push({ arc, t: 0, life: 0.75, frac: Math.max(0, Math.min(1, e.shields[arc] / Math.max(1, e.shieldMax))), hull: !(shield > 0), strength: dmg / 40 });
     if (e.shieldImpacts.length > 10) e.shieldImpacts.shift();
+    if (typeof DFSim !== 'undefined' && DFSim.pushPopup) {
+      if (shield > 0 && hull <= 0) DFSim.pushPopup(e.x, e.y - 18, '-' + Math.round(shield) + ' SHD', '#6ae8ff');
+      else if (hull > 0) DFSim.pushPopup(e.x, e.y - 18, '-' + Math.round(hull), '#ffaa5c', { big: hull >= 45 });
+    }
     emit('enemy_hit', { enemy: e, arc, shield, hull, source });
     if (e.hullHP <= 0) destroyEnemy(e, source);
     return { shield, hull, arc };
@@ -5213,7 +6181,21 @@ const DFEnemies = (() => {
     E.fx.push({ kind: 'boom', x: e.x, y: e.y, t: 0, r: e.cls.hullRadius * 1.6, color: '#ffd27a' });
     const P = player();
     if (P && P.harpoon && P.harpoon.ref === e) { P.harpoon.state = 'idle'; P.harpoon.ref = null; P.harpoon.cd = 2; }
-    emit('enemy_destroyed', { enemy: e, source });
+    const isFinalBoss = !!(e.cls.isBoss && typeof DFDepth !== 'undefined' && DFDepth.currentLayerId() === 4);
+    const rCR = isFinalBoss ? 500 : (e.cls.rewardCR != null ? e.cls.rewardCR : Math.round(15 + (e.cls.size || 1) * 10));
+    const rRP = isFinalBoss ? 75 : (e.cls.rewardRP != null ? e.cls.rewardRP : Math.max(2, (e.cls.size || 1) * 2));
+    if (typeof DFResources !== 'undefined' && DFResources.addCredits) DFResources.addCredits(rCR);
+    if (typeof DFDyn !== 'undefined' && DFDyn.addResearchPoints) DFDyn.addResearchPoints(rRP);
+    if (typeof DFSim !== 'undefined' && DFSim.pushPopup) {
+      DFSim.pushPopup(e.x, e.y - 24, '+' + rCR + ' CR · +' + rRP + ' RP', e.cls.isBoss ? '#ffe27a' : '#7fffe8', { big: !!e.cls.isBoss, life: e.cls.isBoss ? 2.4 : 1.6 });
+    }
+    emit('enemy_destroyed', { enemy: e, source, rewardCR: rCR, rewardRP: rRP, isFinalBoss });
+    if (isFinalBoss) {
+      if (typeof DFSim !== 'undefined' && DFSim.sim) {
+        DFSim.sim.victoryBanner = { title: 'HADAL BLACK CONQUERED!', sub: 'Atlantis Dreadnought defeated · +' + rCR + ' CR · +' + rRP + ' RP', t: 0, life: 8 };
+      }
+      emit('boss_victory', { enemy: e, rewardCR: rCR, rewardRP: rRP });
+    }
   }
 
   // Damage the player: enemy torps / mines / sonic. Shields first (directional arc), then hull.
@@ -5238,6 +6220,10 @@ const DFEnemies = (() => {
       }
     }
     if (DFSim.recordShieldImpact) DFSim.recordShieldImpact({ arc, shield, hull }, dmg / 40);   // v0.11 shield-arc impact flash
+    if (typeof DFSim !== 'undefined' && DFSim.pushPopup) {
+      if (shield > 0 && hull <= 0) DFSim.pushPopup(P.x, P.y - 24, 'SHD -' + Math.round(shield), '#59d8ff');
+      else if (hull > 0) DFSim.pushPopup(P.x, P.y - 24, 'HULL -' + Math.round(hull), '#ff6b5a', { big: true });
+    }
     emit('player_hit', { arc, shield, hull, source, reinforced: !!P.reinforcedArc && P.reinforcedArc === arc });
     if (P.hullHP <= 0) emit('player_destroyed', { source });
     return { arc, shield, hull };
@@ -5246,7 +6232,8 @@ const DFEnemies = (() => {
   /* ---------------- targeting ---------------- */
   function detectRange(e) {
     const P = player();
-    let r = e.cls.detectRange;
+    const dl = (typeof DFDepth !== 'undefined') ? DFDepth.currentLayer() : { aggroMul: 1 };
+    let r = e.cls.detectRange * (dl.aggroMul != null ? dl.aggroMul : 1);
     if (P && P.stealthOn && P.stats) r *= (1 - 0.7 * P.stats.components.stealth.reduction);
     return r;
   }
@@ -5696,6 +6683,53 @@ const DFEnemies = (() => {
           if (e.cls.weapons.mines && tgt.kind === 'player' && tgt.d < 700 && Math.abs(angDiff(toT, (e.heading + 180) % 360)) < 60) dropEnemyMine(e);
           break;
         }
+        case 'flank_harass': { // v0.20 ATLANTIS SCOUT: blistering speed flanking, periodic active ping, rapid hit-and-run
+          if (shieldAvg(e) < 0.35 || e.hullHP < e.hullMax * 0.45) {
+            e.state = 'kite'; goal = awayGoal(e, tgt, 950); cruise = 1;
+          } else if (tgt.d > 1100) {
+            e.state = 'pursue'; goal = orbitGoal(e, tgt, 820, 65); cruise = 1;
+          } else {
+            e.state = 'flank'; goal = orbitGoal(e, tgt, 760, 58); cruise = 1;
+          }
+          if (e.phaseT > 5.5) {
+            e.phaseT = 0;
+            E.fx.push({ kind: 'shield', x: e.x, y: e.y, t: 0, r: 160, color: '#66fff0' });
+          }
+          if (e.state !== 'kite') fireAt(e, tgt, { cone: 32 });
+          break;
+        }
+        case 'minelayer': { // v0.20 ATLANTIS MINE-LAYER: crosses pursuit lanes & chokepoints, lays dense mine barriers
+          const pref = 680;
+          if (tgt.d > pref * 1.4) { e.state = 'pursue'; goal = orbitGoal(e, tgt, pref, 48); cruise = 0.9; }
+          else if (tgt.d < 440) { e.state = 'evade'; goal = awayGoal(e, tgt, 520); cruise = 0.95; }
+          else { e.state = 'minelay'; goal = orbitGoal(e, tgt, pref, 42); cruise = 0.85; }
+          if (e.minesLeft > 0 && e.mineCd <= 0 && tgt.d < 1050) {
+            dropEnemyMine(e);
+            e.mineCd = 4.2;
+          }
+          fireAt(e, tgt, { cone: 28 });
+          break;
+        }
+        case 'shield_cruiser': { // v0.20 ATLANTIS SHIELD CRUISER: heavy directional shields rotated toward threat, steady volleys
+          const pref = 1020;
+          if (tgt.d > pref * 1.25) { e.state = 'pursue'; goal = { x: tgt.x, y: tgt.y }; cruise = 0.88; }
+          else if (tgt.d < pref * 0.68) { e.state = 'standoff'; goal = awayGoal(e, tgt, 550); cruise = 0.78; }
+          else { e.state = 'broadside'; goal = orbitGoal(e, tgt, pref, 18); cruise = 0.65; }
+          faceHeading = headingForArc(e, tgt.x, tgt.y, strongestArc(e));
+          broadsideFire(e, tgt);
+          break;
+        }
+        case 'dreadnought': { // v0.20 ATLANTIS DREADNOUGHT BOSS: commanding multi-turret flagship, anchors vault & crushes intruders
+          const pref = 860;
+          if (tgt.d > pref * 1.15) { e.state = 'advance'; goal = { x: tgt.x, y: tgt.y }; cruise = 0.88; }
+          else { e.state = 'anchor'; goal = orbitGoal(e, tgt, pref, 12); cruise = 0.55; }
+          faceHeading = headingForArc(e, tgt.x, tgt.y, strongestArc(e));
+          fireAt(e, tgt, { cone: 34, rangeFrac: 0.98 });
+          broadsideFire(e, tgt);
+          if (e.cls.weapons.sonic && tgt.kind === 'player' && tgt.d < 620) fireEnemySonic(e);
+          if (e.cls.weapons.mines && tgt.kind === 'player' && tgt.d < 780) dropEnemyMine(e);
+          break;
+        }
         default: {
           const pref = e.cls.size >= 7 ? 1000 : 650;
           if (tgt.d > pref * 1.25) { e.state = 'pursue'; goal = { x: tgt.x, y: tgt.y }; cruise = 0.95; }
@@ -5713,7 +6747,7 @@ const DFEnemies = (() => {
     }
 
     // low hull: non-cargo combat ships with heavy damage break off (flagship never breaks the line)
-    if (!cargo && tactic !== 'flagship' && e.hullHP < e.hullMax * 0.2 && tgt && tgt.kind === 'player') {
+    if (!cargo && tactic !== 'flagship' && tactic !== 'dreadnought' && e.hullHP < e.hullMax * 0.2 && tgt && tgt.kind === 'player') {
       e.state = 'retreat';
       goal = awayGoal(e, tgt, 800);
       cruise = 1; faceHeading = null;
@@ -5796,7 +6830,9 @@ const DFEnemies = (() => {
           }
         }
         tp.targetKind = kind;
-        const want = bearingOf(tx - tp.x, ty - tp.y), dd = angDiff(want, tp.heading), m = 50 * dt;
+        const want = bearingOf(tx - tp.x, ty - tp.y), dd = angDiff(want, tp.heading);
+        const evade = (kind === 'player' && P && P.stats && P.stats.torpedoEvasion) ? P.stats.torpedoEvasion : 0;
+        const m = 50 * (1 - Math.min(0.4, evade)) * dt;
         tp.heading = (tp.heading + Math.max(-m, Math.min(m, dd)) + 360) % 360;
       }
       const a = tp.heading * Math.PI / 180;
@@ -5825,7 +6861,7 @@ const DFEnemies = (() => {
         const EV = (typeof DFSim !== 'undefined' && DFSim.EVASIVE) || { missChance: 0.35 };
         if (tp.evaded) {
           // already glanced off: cannot hit while it slides past the hull
-        } else if (P.evasive && !tp.evadeChecked && Math.random() < EV.missChance) {
+        } else if (!tp.evadeChecked && ((P.evasive && Math.random() < EV.missChance) || ((P.stats && P.stats.torpedoEvasion) && Math.random() < P.stats.torpedoEvasion))) {
           tp.evadeChecked = true; tp.evaded = true; tp.homing = false;
           tp.heading = (tp.heading + (Math.random() < 0.5 ? -1 : 1) * 12 + 360) % 360;
           E.fx.push({ kind: 'pop', x: tp.x, y: tp.y, t: 0, r: 18, color: '#9fe8ff' });
@@ -6154,8 +7190,21 @@ const DFEnemies = (() => {
     })).sort((a, b) => a.dist - b.dist);
   }
 
+
+  function activeBoss() {
+    const P = player();
+    let best = null, bestD = Infinity;
+    const list = live();
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      if (!e.cls || !e.cls.isBoss) continue;
+      const d = P ? Math.hypot(e.x - P.x, e.y - P.y) : 0;
+      if (d <= 3200 && d < bestD) { best = e; bestD = d; }
+    }
+    return best;
+  }
   return {
-    E, update, spawn, spawnScenario, spawnDefaultPatrol, clear, contacts, live,
+    E, update, spawn, spawnScenario, spawnDefaultPatrol, clear, contacts, live, activeBoss,
     damageEnemy, damagePlayer, onPlayerSonic, harpoonCandidates, pickTarget, arcFor,
     destroyEnemyTorp, detonateTorpsInCone, detonateTorpsInRadius, empShock, get MINE_DAMAGE_PLAYER() { return MINE_DAMAGE_PLAYER; },
     on(fn) { listeners.push(fn); }
@@ -6426,20 +7475,29 @@ const DFResources = (() => {
         n.hp = n.hpMax * Math.min(1, 0.3 + 0.7 * n.buildT / n.buildSec);   // rig gains structure as it rises
         if (n.buildT >= n.buildSec) {
           n.state = 'derrick'; n.hp = n.hpMax; n.tickT = 0;
+          const dl = (typeof DFDepth !== 'undefined') ? DFDepth.currentLayer() : { bonusRP: 0 };
+          if (!n.rpAwarded && dl.bonusRP > 0 && typeof DFDyn !== 'undefined' && DFDyn.addResearchPoints) {
+            n.rpAwarded = true;
+            DFDyn.addResearchPoints(dl.bonusRP);
+            if (typeof DFSim !== 'undefined' && DFSim.pushPopup) DFSim.pushPopup(n.x, n.y - 40, '+' + dl.bonusRP + ' RP', '#7fffe8', { big: true });
+          }
           emit('build_done', n);
         }
       } else if (n.state === 'derrick') {
         n.pumpPhase += dt;
         if (n.reserve > 0) {
+          const dl = (typeof DFDepth !== 'undefined') ? DFDepth.currentLayer() : { crMul: 1, bonusRP: 0 };
+          const mul = dl.crMul || 1;
           const oil = Math.min(n.reserve, T.extractRate * dt);
           n.reserve -= oil; n.extracted += oil;
-          const cr = oil * T.creditsPerOil;
+          const cr = oil * T.creditsPerOil * mul;
           R.credits += cr; R.earned += cr;
           n.tickT += dt;
           if (n.tickT >= T.tickSec) {
             n.tickT -= T.tickSec;
-            R.ticks.push({ x: n.x, y: n.y - 60, amount: T.tickCR, t: 0, life: 1.4, color: T.color });
-            emit('credit_tick', { node: n, amount: T.tickCR });
+            const tickAmt = Math.round(T.tickCR * mul);
+            R.ticks.push({ x: n.x, y: n.y - 60, amount: tickAmt, t: 0, life: 1.4, color: T.color });
+            emit('credit_tick', { node: n, amount: tickAmt });
           }
           if (n.reserve <= 0) {
             n.reserve = 0; n.state = 'depleted';
@@ -7076,9 +8134,26 @@ const DFSeaLife = (() => {
         const near = nearestThreat(c.x, c.y, th, 170);
         c.ext += ((near ? 0.08 : 0.55 + 0.35 * Math.sin(T * 0.6 + c.phase)) - c.ext) * Math.min(1, dt * 2.5);
       } else if (k === 'angler') {
-        c.cx = c.x + Math.cos(T * 0.06 + c.phase) * 70; c.cy = c.y + Math.sin(T * 0.045 + c.phase * 1.7) * 55;
-        const h = Math.atan2(Math.cos(T * 0.045 + c.phase * 1.7) * 55 * 0.045, -Math.sin(T * 0.06 + c.phase) * 70 * 0.06);
-        c.heading += Math.atan2(Math.sin(h - c.heading), Math.cos(h - c.heading)) * Math.min(1, dt);
+        const deepPred = !!c.aggressive || (typeof DFDepth !== 'undefined' && DFDepth.currentLayer().aggressiveAnglers);
+        c.biteCd = Math.max(0, (c.biteCd || 0) - dt);
+        const dp = P ? Math.hypot(P.x - c.cx, P.y - c.cy) : Infinity;
+        if (deepPred && P && dp < 440) {
+          // v0.21 Giant Anglerfish ambush lunge
+          const toP = Math.atan2(P.y - c.cy, P.x - c.cx);
+          c.heading += Math.atan2(Math.sin(toP - c.heading), Math.cos(toP - c.heading)) * Math.min(1, dt * 4.2);
+          const lungeSpd = dp < 180 ? 78 : 54;
+          c.cx += Math.cos(c.heading) * lungeSpd * dt;
+          c.cy += Math.sin(c.heading) * lungeSpd * dt;
+          if (dp < 46 && c.biteCd <= 0 && typeof DFEnemies !== 'undefined' && DFEnemies.damagePlayer) {
+            c.biteCd = 2.6;
+            DFEnemies.damagePlayer(18, c.cx, c.cy, 'giant anglerfish');
+            if (typeof DFAudio !== 'undefined' && DFAudio.hullHit) DFAudio.hullHit();
+          }
+        } else {
+          c.cx = c.x + Math.cos(T * 0.06 + c.phase) * 70; c.cy = c.y + Math.sin(T * 0.045 + c.phase * 1.7) * 55;
+          const h = Math.atan2(Math.cos(T * 0.045 + c.phase * 1.7) * 55 * 0.045, -Math.sin(T * 0.06 + c.phase) * 70 * 0.06);
+          c.heading += Math.atan2(Math.sin(h - c.heading), Math.cos(h - c.heading)) * Math.min(1, dt);
+        }
       }
       c.pingT = Math.max(0, c.pingT - dt);
       if (dyn) DFDyn.creatureStep(c, dt);
@@ -7633,12 +8708,14 @@ const DFDyn = (() => {
     if (c.gone) return 0;
     c.gone = true; c.collected = true; D.collected++;
     DFSeaLife.markGone(c);
-    const cr = CR[c.kind] || 5;
+    const _dl = (typeof DFDepth !== 'undefined') ? DFDepth.currentLayer() : { crMul: 1, rpMul: 1 };
+    const cr = Math.round((CR[c.kind] || 5) * (_dl.crMul || 1));
     if (typeof DFResources !== 'undefined' && DFResources.addCredits) DFResources.addCredits(cr);
     if (DFSim.releaseHarpoon) DFSim.releaseHarpoon();
     bubble(c.cx, c.cy, false);
-    const rp = RP[c.kind] || 4;
+    const rp = Math.round((RP[c.kind] || 4) * (_dl.rpMul || 1));
     D.researchPoints = (D.researchPoints || 0) + rp;
+    if (typeof DFSim !== 'undefined' && DFSim.pushPopup) DFSim.pushPopup(c.x, c.y, '+' + cr + ' CR · +' + rp + ' RP', '#7fffe8');
     emit('specimen_collected', { creature: c, label: label(c), credits: cr, rp });
     return cr;
   }
@@ -7694,7 +8771,8 @@ const DFDyn = (() => {
   listeners.push((type, d) => { if (type === 'creature_ko') logs.push([(d.label[0].toUpperCase() + d.label.slice(1)) + ' knocked out by ' + d.source + ' — drifts off in a burst of bubbles', false]);
     else if (type === 'specimen_collected') logs.push(['Specimen collected: ' + d.label + ' (+' + d.credits + ' CR, +' + (d.rp || 0) + ' RP)', false]); });
   function drainLogs() { if (typeof DFBridge === 'undefined' || !DFBridge.log) { logs.length = 0; return; } logs.splice(0).forEach(l => DFBridge.log(l[0], l[1])); }
-  return { researchPoints() { return D.researchPoints || 0; }, drainLogs, D, HP, RAD, RP, CR, update, draw, creatureAt, creatureStep, damage, collect, blastCreatures, dodge, radius, label, prep,
+  function addResearchPoints(n) { D.researchPoints = (D.researchPoints || 0) + (Number(n) || 0); return D.researchPoints; }
+  return { researchPoints() { return D.researchPoints || 0; }, addResearchPoints, drainLogs, D, HP, RAD, RP, CR, update, draw, creatureAt, creatureStep, damage, collect, blastCreatures, dodge, radius, label, prep,
     on(fn) { listeners.push(fn); } };
 })();
 
@@ -9195,6 +10273,104 @@ const DFView = (() => {
       });
     });
     // enemies: shield impacts + EMP arcs
+    // v0.20 Cluster Cloud expanding chaff / flak clouds
+    (S.clusterClouds || []).forEach(cl => {
+      const o = worldToScreen(cl.x, cl.y);
+      const rPx = cl.r * s;
+      const fade = cl.age > cl.life ? Math.max(0, 1 - (cl.age - cl.life) / 0.6) : 1;
+      ctx.save();
+      const grad = ctx.createRadialGradient(o.x, o.y, rPx * 0.12, o.x, o.y, rPx);
+      grad.addColorStop(0, 'rgba(130,248,255,' + (0.28 * fade) + ')');
+      grad.addColorStop(0.6, 'rgba(90,210,235,' + (0.16 * fade) + ')');
+      grad.addColorStop(1, 'rgba(60,180,220,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(o.x, o.y, rPx, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(155,250,255,' + (0.65 * fade) + ')';
+      ctx.lineWidth = cl.tier >= 3 ? 2.4 : 1.7;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.arc(o.x, o.y, rPx, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      if (cl.tier >= 2) {
+        ctx.strokeStyle = 'rgba(255,220,120,' + (0.4 * fade) + ')';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(o.x, o.y, rPx * 0.68, 0, Math.PI * 2); ctx.stroke();
+      }
+      // metallic chaff flecks
+      (cl.flecks || []).forEach((fl, fi) => {
+        const ang = fl.a + cl.age * (fi % 2 ? 0.6 : -0.5);
+        const fx = o.x + Math.cos(ang) * rPx * fl.d;
+        const fy = o.y + Math.sin(ang) * rPx * fl.d;
+        ctx.fillStyle = fi % 3 === 0 ? 'rgba(255,228,130,' + (0.85 * fade) + ')' : 'rgba(190,252,255,' + (0.8 * fade) + ')';
+        ctx.beginPath(); ctx.arc(fx, fy, fl.sz, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.restore();
+    });
+
+    // v0.20 floating combat & reward popups
+    (S.popups || []).forEach(pp => {
+      const o = worldToScreen(pp.x, pp.y);
+      const u = Math.min(1, pp.t / Math.max(0.1, pp.life));
+      const a = u < 0.7 ? 1 : Math.max(0, 1 - (u - 0.7) / 0.3);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.font = (pp.big ? 'bold 13px ' : 'bold 11px ') + 'Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(4,12,20,.9)';
+      const py = o.y - u * 34;
+      ctx.strokeText(pp.text, o.x, py);
+      ctx.fillStyle = pp.color || '#d8fffa';
+      ctx.fillText(pp.text, o.x, py);
+      ctx.restore();
+    });
+
+    // v0.20 incoming enemy torpedo directional warning arrows around viewport edges
+    if (typeof DFSim !== 'undefined' && DFSim.incomingTorpedoes) {
+      const inc = DFSim.incomingTorpedoes();
+      if (inc.length) {
+        const cx = W / 2, cy = H / 2;
+        const padL = 34, padR = 54, padT = 82, padB = 138;
+        const halfW = Math.max(60, W / 2 - padR), halfH = Math.max(60, H / 2 - padB);
+        inc.slice(0, 5).forEach(w => {
+          const sp = worldToScreen(w.tp.x, w.tp.y);
+          const dx = sp.x - cx, dy = sp.y - cy;
+          const ang = Math.atan2(dy, dx);
+          const pulse = 0.55 + 0.45 * Math.sin(t * (7 + w.urgency * 11));
+          let ax = sp.x, ay = sp.y;
+          const onScreen = sp.x > padL && sp.x < W - padR && sp.y > padT && sp.y < H - padB;
+          if (!onScreen) {
+            const k = Math.min(halfW / Math.max(1, Math.abs(dx)), halfH / Math.max(1, Math.abs(dy)));
+            ax = Math.max(padL, Math.min(W - padR, cx + dx * k));
+            ay = Math.max(padT, Math.min(H - padB, cy + dy * k));
+          } else {
+            // ring highlight right around closing torpedo on-screen
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255,75,65,' + (0.55 + 0.4 * pulse) + ')';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(sp.x, sp.y, 12 + pulse * 5, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+            return;
+          }
+          ctx.save();
+          ctx.translate(ax, ay);
+          ctx.fillStyle = w.urgency > 0.55 ? 'rgba(255,68,58,' + pulse + ')' : 'rgba(255,174,64,' + pulse + ')';
+          ctx.strokeStyle = 'rgba(10,16,24,.9)';
+          ctx.lineWidth = 1.6;
+          ctx.save();
+          ctx.rotate(ang);
+          ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(-7, -8); ctx.lineTo(-3, 0); ctx.lineTo(-7, 8); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+          ctx.font = 'bold 9.5px Consolas, monospace';
+          ctx.textAlign = 'center';
+          ctx.strokeText('TORP ' + Math.round(w.dist) + 'm', 0, 19);
+          ctx.fillStyle = '#ffe5de';
+          ctx.fillText('TORP ' + Math.round(w.dist) + 'm', 0, 19);
+          ctx.restore();
+        });
+      }
+    }
+
     if (typeof DFEnemies !== 'undefined') {
       DFEnemies.live().forEach(e => {
         const o = worldToScreen(e.x, e.y);
@@ -9299,6 +10475,307 @@ const DFView = (() => {
     ctx.restore();
   }
 
+
+  /* =====================================================================
+     v0.21 FOUR-LAYER DEPTH ATMOSPHERE, DROP-OFF RIM, HADAL BLACK & DIVE FX
+     ===================================================================== */
+  let hadalMask = null;
+
+  function drawLayerTintAndDropoff(c, t, view) {
+    if (typeof DFDepth === 'undefined') return;
+    const L = DFDepth.currentLayer();
+    const seed = (typeof DFWorld !== 'undefined' && DFWorld.W) ? DFWorld.W.seed : 17;
+    const w = view.W, h = view.H;
+
+    // 1. Layer water tint (skip heavy hadal fill here — handled by light mask)
+    if (L.waterTint && !L.hadalDark) {
+      c.save();
+      c.fillStyle = L.waterTint;
+      c.fillRect(0, 0, w, h);
+      c.restore();
+    }
+
+    // 2. Layer 3 drifting bioluminescent specks
+    if (L.biolum) {
+      c.save();
+      for (let i = 0; i < 24; i++) {
+        const bx = ((i * 197 + t * (8 + (i % 5) * 3)) % (w + 40)) - 20;
+        const by = ((i * 131 + Math.sin(t * 0.7 + i) * 28) % (h + 40) + h + 40) % (h + 40) - 20;
+        const a = 0.25 + 0.45 * Math.abs(Math.sin(t * 1.8 + i * 1.3));
+        c.fillStyle = i % 2 ? 'rgba(130,248,255,' + a + ')' : 'rgba(186,140,255,' + a + ')';
+        c.beginPath(); c.arc(bx, by, 1.4 + (i % 3) * 0.6, 0, Math.PI * 2); c.fill();
+      }
+      c.restore();
+    }
+
+    // 3. Organic darkened drop-off rim (Layers 1-3) or Hadal trench wall (Layer 4)
+    const steps = 64;
+    const pts = [];
+    for (let i = 0; i < steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const r = DFDepth.rimRadiusAt(a, L.id, seed);
+      const sp = view.worldToScreen(Math.cos(a) * r, Math.sin(a) * r);
+      pts.push(sp);
+    }
+
+    c.save();
+    // Darkened abyssal drop-off outside the rim using evenodd fill
+    c.beginPath();
+    c.rect(-20, -20, w + 40, h + 40);
+    pts.forEach((p, idx) => { if (idx === 0) c.moveTo(p.x, p.y); else c.lineTo(p.x, p.y); });
+    c.closePath();
+    c.fillStyle = L.rimDark || 'rgba(2,10,20,0.88)';
+    c.fill('evenodd');
+
+    // Stepped depth-contour cliff rings along the rim
+    [1.0, 0.965, 0.93].forEach((mul, ri) => {
+      c.beginPath();
+      for (let i = 0; i < steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        const r = DFDepth.rimRadiusAt(a, L.id, seed) * mul;
+        const sp = view.worldToScreen(Math.cos(a) * r, Math.sin(a) * r);
+        if (i === 0) c.moveTo(sp.x, sp.y); else c.lineTo(sp.x, sp.y);
+      }
+      c.closePath();
+      c.strokeStyle = L.rimEdge || '#35e0d0';
+      c.globalAlpha = ri === 0 ? 0.65 : (ri === 1 ? 0.28 : 0.14);
+      c.lineWidth = ri === 0 ? 2.6 : 1.3;
+      if (ri > 0) c.setLineDash([8, 6]); else c.setLineDash([]);
+      c.stroke();
+    });
+    c.setLineDash([]);
+    c.restore();
+
+    // v0.22 amber/red pulse on the rim near the sub while blocked by hull pressure
+    const Srim = (typeof DFSim !== 'undefined' && DFSim.isDeployed()) ? DFSim.sim : null;
+    if (Srim && Srim.rimPulse > 0.02 && L.hasDropoff) {
+      const ang = Math.atan2(Srim.y, Srim.x);
+      c.save();
+      c.lineCap = 'round';
+      const pulse = 0.45 + 0.55 * Math.abs(Math.sin(t * 6));
+      c.strokeStyle = 'rgba(255,120,60,' + (0.85 * Srim.rimPulse * pulse) + ')';
+      c.lineWidth = 7;
+      c.shadowColor = '#ff6a3a'; c.shadowBlur = 16;
+      c.beginPath();
+      for (let k = -8; k <= 8; k++) {
+        const a = ang + k * 0.045;
+        const r = DFDepth.rimRadiusAt(a, L.id, seed);
+        const sp = view.worldToScreen(Math.cos(a) * r, Math.sin(a) * r);
+        if (k === -8) c.moveTo(sp.x, sp.y); else c.lineTo(sp.x, sp.y);
+      }
+      c.stroke();
+      c.restore();
+    }
+  }
+
+  function drawHomeDock(c, t, view) {
+    if (typeof DFSim === 'undefined' || !DFSim.HOME_DOCK) return;
+    const layer = (DFSim.sim && DFSim.sim.depthLayer) || 1;
+    if (layer !== 1) return;
+    const D = DFSim.HOME_DOCK;
+    const o = view.worldToScreen(D.x, D.y);
+    const sc = view.scale;
+    const u = Math.max(0.35, sc);
+    c.save();
+    c.translate(o.x, o.y);
+    c.scale(u, u);
+    // octagonal sea-base platform
+    c.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = -Math.PI / 8 + i * Math.PI / 4;
+      const x = Math.cos(a) * 118, y = Math.sin(a) * 92;
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    c.closePath();
+    const pg = c.createLinearGradient(-110, -80, 110, 80);
+    pg.addColorStop(0, '#1d4c58'); pg.addColorStop(0.5, '#2f7380'); pg.addColorStop(1, '#12343e');
+    c.fillStyle = pg; c.fill();
+    c.lineWidth = 4; c.strokeStyle = '#8fe8d8'; c.stroke();
+    // catamaran pontoons
+    [-1, 1].forEach(side => {
+      c.fillStyle = '#163e4a';
+      c.fillRect(side * 78 - 16, -70, 32, 150);
+      c.strokeStyle = 'rgba(180,255,240,.55)'; c.lineWidth = 2;
+      c.strokeRect(side * 78 - 16, -70, 32, 150);
+    });
+    // recessed docking slip opening south
+    c.fillStyle = '#061820';
+    c.beginPath();
+    c.moveTo(-34, -20); c.lineTo(34, -20); c.lineTo(42, 78); c.lineTo(-42, 78); c.closePath();
+    c.fill();
+    c.strokeStyle = '#5dffc2'; c.lineWidth = 2; c.stroke();
+    // approach guide lights
+    const blink = 0.45 + 0.55 * Math.abs(Math.sin(t * 3.2));
+    [-28, 28].forEach((gx, i) => {
+      c.fillStyle = i ? 'rgba(90,255,210,' + blink + ')' : 'rgba(80,230,255,' + blink + ')';
+      c.beginPath(); c.arc(gx, 62, 5, 0, Math.PI * 2); c.fill();
+    });
+    c.fillStyle = '#d8fff6';
+    c.font = 'bold 16px Consolas, monospace';
+    c.textAlign = 'center';
+    c.fillText('HOME DOCK', 0, -36);
+    c.restore();
+    // pulsing docking-zone ring
+    const zonePx = D.zoneR * sc;
+    const zp = 0.35 + 0.35 * Math.abs(Math.sin(t * 2.4));
+    c.save();
+    c.strokeStyle = 'rgba(93,255,194,' + zp + ')';
+    c.lineWidth = 2.5;
+    c.setLineDash([10, 8]);
+    c.beginPath(); c.arc(o.x, o.y, zonePx, 0, Math.PI * 2); c.stroke();
+    c.setLineDash([]);
+    c.restore();
+  }
+
+  function drawDockBeacon(c, t, view) {
+    if (typeof DFSim === 'undefined' || !DFSim.isDeployed() || !DFSim.HOME_DOCK) return;
+    const S = DFSim.sim;
+    if ((S.depthLayer || 1) !== 1) return;
+    const D = DFSim.HOME_DOCK;
+    const sp = view.worldToScreen(D.x, D.y);
+    const padL = 28, padR = 64, padT = 78, padB = 140;
+    const onScreen = sp.x > padL && sp.x < view.W - padR && sp.y > padT && sp.y < view.H - padB;
+    if (onScreen) return;
+    const cx = view.W / 2, cy = view.H / 2;
+    const dx = sp.x - cx, dy = sp.y - cy;
+    const halfW = Math.max(50, view.W / 2 - padR), halfH = Math.max(50, view.H / 2 - padB);
+    const k = Math.min(halfW / Math.max(1, Math.abs(dx)), halfH / Math.max(1, Math.abs(dy)));
+    const ax = Math.max(padL, Math.min(view.W - padR, cx + dx * k));
+    const ay = Math.max(padT, Math.min(view.H - padB, cy + dy * k));
+    c.save();
+    c.translate(ax, ay);
+    c.fillStyle = 'rgba(6,28,32,.88)';
+    c.strokeStyle = '#5dffc2';
+    c.lineWidth = 1.6;
+    c.beginPath();
+    if (c.roundRect) c.roundRect(-28, -14, 56, 28, 12); else c.rect(-28, -14, 56, 28);
+    c.fill(); c.stroke();
+    c.fillStyle = '#b8ffe8';
+    c.font = 'bold 11px Consolas, monospace';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('⚓ DOCK', 0, 1);
+    c.restore();
+  }
+
+  function drawHadalThermalVents(c, t, view) {
+    if (typeof DFDepth === 'undefined' || !DFDepth.currentLayer().hadalDark) return;
+    if (!seabedMap || !seabedMap.vents) return;
+    const sc = view.scale;
+    c.save();
+    seabedMap.vents.forEach((v, idx) => {
+      if (!v.thermal) return;
+      const o = view.worldToScreen(v.x, v.y);
+      if (o.x < -140 || o.x > view.W + 140 || o.y < -140 || o.y > view.H + 140) return;
+      const rPx = Math.max(18, (v.r || 48) * sc);
+      const pulse = 0.72 + 0.28 * Math.sin(t * 3.2 + idx * 1.7);
+      const g = c.createRadialGradient(o.x, o.y, rPx * 0.1, o.x, o.y, rPx * 1.9);
+      g.addColorStop(0, 'rgba(255,196,90,' + (0.85 * pulse) + ')');
+      g.addColorStop(0.45, 'rgba(255,112,38,' + (0.48 * pulse) + ')');
+      g.addColorStop(1, 'rgba(255,70,20,0)');
+      c.fillStyle = g;
+      c.beginPath(); c.arc(o.x, o.y, rPx * 1.9, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ffdf9e';
+      c.beginPath(); c.arc(o.x, o.y, Math.max(4, rPx * 0.22), 0, Math.PI * 2); c.fill();
+    });
+    c.restore();
+  }
+
+  function drawHadalDarkness(c, t, view) {
+    if (typeof DFDepth === 'undefined' || !DFDepth.currentLayer().hadalDark) return;
+    const w = view.W, h = view.H, sc = view.scale;
+    const S = (typeof DFSim !== 'undefined' && DFSim.isDeployed()) ? DFSim.sim : null;
+    if (typeof document === 'undefined') return;
+    if (!hadalMask) hadalMask = document.createElement('canvas');
+    if (hadalMask.width !== Math.max(1, Math.round(w)) || hadalMask.height !== Math.max(1, Math.round(h))) {
+      hadalMask.width = Math.max(1, Math.round(w));
+      hadalMask.height = Math.max(1, Math.round(h));
+    }
+    const mc = hadalMask.getContext('2d');
+    if (!mc) return;
+    mc.globalCompositeOperation = 'source-over';
+    mc.clearRect(0, 0, hadalMask.width, hadalMask.height);
+    mc.fillStyle = 'rgba(1,2,6,0.94)';
+    mc.fillRect(0, 0, hadalMask.width, hadalMask.height);
+
+    // Carve light pools using destination-out
+    mc.globalCompositeOperation = 'destination-out';
+    const carveCircle = (wx, wy, radM, strength) => {
+      const p = view.worldToScreen(wx, wy);
+      const rPx = Math.max(14, radM * sc);
+      if (p.x < -rPx || p.x > w + rPx || p.y < -rPx || p.y > h + rPx) return;
+      const g = mc.createRadialGradient(p.x, p.y, rPx * 0.08, p.x, p.y, rPx);
+      g.addColorStop(0, 'rgba(0,0,0,' + (strength || 1) + ')');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      mc.fillStyle = g;
+      mc.beginPath(); mc.arc(p.x, p.y, rPx, 0, Math.PI * 2); mc.fill();
+    };
+
+    if (S) {
+      // Sub hull glow + forward headlight cone
+      carveCircle(S.x, S.y, 190, 0.96);
+      const p = view.worldToScreen(S.x, S.y);
+      const lightB = (S.stats && S.stats.lightBonus) || 0;
+      const coneLen = Math.max(130, 560 * sc) * (1 + lightB);
+      const rad = ((S.heading || 0) - 90) * Math.PI / 180;
+      mc.save();
+      mc.translate(p.x, p.y); mc.rotate(rad);
+      const cg = mc.createRadialGradient(0, 0, 12, 0, 0, coneLen);
+      cg.addColorStop(0, 'rgba(0,0,0,0.98)');
+      cg.addColorStop(0.65, 'rgba(0,0,0,0.75)');
+      cg.addColorStop(1, 'rgba(0,0,0,0)');
+      mc.fillStyle = cg;
+      mc.beginPath(); mc.moveTo(0, 0); const coneHalf = 0.42 * (1 + lightB);
+      mc.arc(0, 0, coneLen, -coneHalf, coneHalf); mc.closePath(); mc.fill();
+      mc.restore();
+
+      // Player torpedoes, cluster clouds & FX flashes
+      (S.torpedoes || []).forEach(tp => carveCircle(tp.x, tp.y, 95, 0.85));
+      (S.clusterClouds || []).forEach(cl => carveCircle(cl.x, cl.y, cl.r * 1.25, 0.85));
+      (S.fx || []).forEach(fx => carveCircle(fx.x, fx.y, 140, 0.9));
+    }
+    // Active sonar rings illuminate the dark
+    (pings || []).forEach(pg => {
+      const age = t - pg.t0;
+      if (age >= 0 && age < 2.2) carveCircle(pg.x, pg.y, Math.min(pg.r || 1200, age * 900) + 120, 0.6 * (1 - age / 2.2));
+    });
+    // Thermal vents glow through the Hadal Black
+    if (seabedMap && seabedMap.vents) {
+      seabedMap.vents.forEach(v => { if (v.thermal) carveCircle(v.x, v.y, (v.r || 48) * 3.8, 0.92); });
+    }
+    // Boss reactor core & enemy torpedoes
+    if (typeof DFEnemies !== 'undefined') {
+      DFEnemies.live().forEach(e => { if (e.cls && e.cls.isBoss) carveCircle(e.x, e.y, 210, 0.82); });
+      (DFEnemies.E.torpedoes || []).forEach(tp => carveCircle(tp.x, tp.y, 85, 0.8));
+    }
+
+    c.save();
+    c.drawImage(hadalMask, 0, 0, w, h);
+    c.restore();
+    // Re-draw glowing orange-amber thermal vent cores above the darkness mask
+    drawHadalThermalVents(c, t, view);
+  }
+
+  function drawDiveTransition(c, view) {
+    if (typeof DFSim === 'undefined' || !DFSim.sim || !DFSim.sim.transition) return;
+    const tr = DFSim.sim.transition;
+    const u = Math.max(0, Math.min(1, tr.t / Math.max(0.1, tr.dur)));
+    const alpha = u < 0.45 ? (u / 0.45) : (u < 0.6 ? 1 : Math.max(0, 1 - (u - 0.6) / 0.4));
+    const toL = (typeof DFDepth !== 'undefined') ? DFDepth.getLayer(tr.toLayer) : { name: 'Layer ' + tr.toLayer, depthLabel: '' };
+    const w = view.W, h = view.H;
+    c.save();
+    c.fillStyle = 'rgba(2,8,16,' + (0.94 * alpha) + ')';
+    c.fillRect(0, 0, w, h);
+    c.globalAlpha = Math.min(1, alpha * 1.15);
+    c.textAlign = 'center';
+    c.font = 'bold 13px Consolas, monospace';
+    c.fillStyle = tr.dir === 'ascend' ? '#7fffe8' : '#ffd266';
+    c.fillText((tr.dir === 'ascend' ? '▲ ASCENDING TO ' : '▼ DIVING TO ') + toL.name.toUpperCase(), w / 2, h / 2 - 12);
+    c.font = 'bold 22px Consolas, monospace';
+    c.fillStyle = '#ffffff';
+    c.fillText(toL.depthLabel || '', w / 2, h / 2 + 16);
+    c.restore();
+  }
+
   const lastGoodPan = { x: 0, y: 0, z: 1 };
   function renderFrame(t) {
     if (!ctx || !W || !H) return;
@@ -9314,6 +10791,8 @@ const DFView = (() => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';   // v0.18 guard: no state leak between frames
     drawSeabedCache();
+    drawLayerTintAndDropoff(ctx, t, viewApi());
+    drawHomeDock(ctx, t, viewApi());
     drawKelp(t);
     drawWorldExtras(t);
     drawVents(t);
@@ -9338,7 +10817,10 @@ const DFView = (() => {
     }
     if (typeof DFDyn !== 'undefined' && DFDyn.draw) DFDyn.draw(ctx, viewApi());   // v0.18 bubble bursts
     if (typeof DFHud !== 'undefined' && DFHud.drawOverlay) DFHud.drawOverlay(ctx, t, viewApi());
+    drawHadalDarkness(ctx, t, viewApi());
     if (typeof DFSim !== 'undefined' && DFSim.isDeployed()) drawV011Fx(t);
+    drawDockBeacon(ctx, t, viewApi());
+    drawDiveTransition(ctx, viewApi());
     lastT = t;
   }
 
@@ -9611,7 +11093,7 @@ const DFView = (() => {
   function viewApi() { return { worldToScreen, screenToWorld, W, H, scale: scale(), dpr }; }
   function setWaypointWorld(x, y) { waypoint = { x, y }; }
 
-  return {
+  return { drawLayerTintAndDropoff, drawHomeDock, drawDockBeacon, drawHadalDarkness, drawHadalThermalVents, drawDiveTransition,
     init, setZoom, viewApi, setWaypointWorld,
     setTapHook(fn) { hooks.onOceanTap = fn; },   // v0.07 HUD tap routing
     pause, resume, isPaused,
@@ -9686,12 +11168,131 @@ const DFDrydock = (() => {
     raider: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 14.5c2-3.5 6-5 11-5h3.5a3.5 3.5 0 0 1 0 7H8z" fill="none" stroke="#f4b844" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 9.5V6.5h4v3" fill="none" stroke="#f4b844" stroke-width="1.6"/><circle cx="15.5" cy="13" r="1.2" fill="#ff8a4a"/></svg>',
     armor: '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,3 20,7 20,17 12,21 4,17 4,7" fill="none" stroke="#9fd0ff" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 3v18M4 7l16 10M20 7L4 17" stroke="#9fd0ff" stroke-width="1.1" opacity=".55"/></svg>',
     decoy: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="10.5" width="6" height="9" rx="2" fill="none" stroke="#f4b844" stroke-width="1.7"/><path d="M12 10.5V7" stroke="#ffe3a0" stroke-width="1.7"/><circle cx="12" cy="5.8" r="1.5" fill="#ff5a4a"/><circle cx="5.5" cy="9" r="1.3" fill="#bfefff"/><circle cx="18.5" cy="9.5" r="1.2" fill="#bfefff"/><circle cx="6" cy="16" r="1.1" fill="#bfefff"/></svg>',
+    pressure: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 16a5 5 0 0 1 10 0M12 4v4M6 19h12" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    cluster: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="3 2"/><path d="M12 5v4M12 15v4M5 12h4M15 12h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>',
     repair: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7.5" r="3" fill="none" stroke="#7fe08f" stroke-width="1.7"/><path d="M5 19.5c0-4 1.8-6.5 4-6.5s4 2.5 4 6.5" fill="none" stroke="#7fe08f" stroke-width="1.7" stroke-linecap="round"/><path d="M14.5 17.5L20 6.5" stroke="#cfd8dc" stroke-width="2" stroke-linecap="round"/><path d="M18 5l3 1-1 3" fill="none" stroke="#cfd8dc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     // slap-on window & fitting icons
     window: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="8" ry="5.5" fill="none" stroke="#7fd8ff" stroke-width="1.8"/><path d="M8.5 10.5c1.5-1.2 4-1.5 6.5-.8" fill="none" stroke="#d9f7ff" stroke-width="1.4" stroke-linecap="round"/></svg>',
     fitting: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3" fill="none" stroke="#f4b844" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="#f4b844" stroke-width="1.6"/><path d="M12 9v6M9 12h6" stroke="#f4b844" stroke-width="1.3"/></svg>'
   };
   const ddIc = k => '<span class="dd-ic">' + (DD_ICONS[k] || '') + '</span>';
+
+  // v0.20 Progressive Tier 1/2/3 custom inline SVG icons for ALL Drydock systems & fittings
+  const DD_TIER_ICONS = {
+    power: {
+      1: '<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="7" y="6" width="14" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 9l-4 5h3.5l-1.5 5 4.5-6H14z" fill="currentColor"/></svg>',
+      2: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="9.5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="14" cy="14" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/><path d="M15 8l-3.5 6H14l-1 6 4-6.5h-2.5z" fill="currentColor"/></svg>',
+      3: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="10.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="14" cy="14" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="14" cy="14" r="2.6" fill="currentColor"/><path d="M14 2v3.5M14 22.5V26M2 14h3.5M22.5 14H26M5.5 5.5l2.5 2.5M20 20l2.5 2.5M22.5 5.5L20 8M8 20l-2.5 2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+    },
+    propulsion: {
+      1: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="2.6" fill="currentColor"/><path d="M14 11.4c-3-4.5 3-8.5 3-4.5S15.5 11 14 11.4zM16.2 15.2c5.5-1 7 5 3 4.5s-3.5-3.2-3-4.5zM11.8 15.2c-5.5-1-7 5-3 4.5s3.5-3.2 3-4.5z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+      2: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="14" r="3" fill="currentColor"/><path d="M14 4.5v6.5M14 17v6.5M4.5 14H11M17 14h6.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+      3: '<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="4" y="6" width="8" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="16" y="6" width="8" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 22v4M20 22v4M8 9v6M20 9v6M12 14h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+    },
+    shields: {
+      1: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 4l8 3.5v6.5c0 5-3.4 8.6-8 10.5-4.6-1.9-8-5.5-8-10.5V7.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+      2: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3.5l9 4v6.8c0 5.5-3.8 9.2-9 11.2-5.2-2-9-5.7-9-11.2V7.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 7.5l5.5 2.4v4.2c0 3.3-2.3 5.7-5.5 7-3.2-1.3-5.5-3.7-5.5-7V9.9z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
+      3: '<svg viewBox="0 0 28 28" aria-hidden="true"><polygon points="14,2.5 23.5,8 23.5,18.5 14,25.5 4.5,18.5 4.5,8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><polygon points="14,6.5 19.8,10 19.8,16.8 14,21 8.2,16.8 8.2,10" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="14" cy="13.5" r="2.2" fill="currentColor"/><path d="M14 2.5v4M23.5 8l-3.7 2M4.5 8l3.7 2" stroke="currentColor" stroke-width="1.3"/></svg>'
+    },
+    torpedo: {
+      1: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 14c3.5-3.2 8-4.2 14-4.2h3.5L25 14l-3.5 4.2H18c-6 0-10.5-1-14-4.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 14l-2-3.5v7zM18 10v8" stroke="currentColor" stroke-width="1.6"/></svg>',
+      2: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 9.5c3-2.2 7-3 13-3h3.5L24 9.5l-3.5 3H17c-6 0-10-.8-13-3z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 18.5c3-2.2 7-3 13-3h3.5L24 18.5l-3.5 3H17c-6 0-10-.8-13-3z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M17 6.8v5.4M17 15.8v5.4" stroke="currentColor" stroke-width="1.5"/></svg>',
+      3: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 14c3.2-2.6 7-3.4 13-3.4h4L25 14l-5 3.4h-4c-6 0-9.8-.8-13-3.4z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="1.7"/><path d="M6 7h11l3.5 2M6 21h11l3.5-2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="20.5" cy="14" r="1.8" fill="currentColor"/><path d="M15 10.8v6.4" stroke="currentColor" stroke-width="1.6"/></svg>'
+    },
+    sonar: {
+      1: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="9" cy="14" r="2.6" fill="currentColor"/><path d="M14.5 9a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+      2: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="8" cy="14" r="2.6" fill="currentColor"/><path d="M13 9a7 7 0 0 1 0 10M17.5 5.5a12 12 0 0 1 0 17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
+      3: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="2.4" fill="currentColor"/><circle cx="14" cy="14" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/><circle cx="14" cy="14" r="10.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M14 14l7.5-6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="19" cy="9.5" r="1.6" fill="currentColor"/></svg>'
+    },
+    stealth: {
+      1: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 14c4-5 16-5 20 0-4 5-16 5-20 0z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7 20L21 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+      2: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 17l9-10 9 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 22l6-6.5 6 6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2" stroke-linejoin="round"/></svg>',
+      3: '<svg viewBox="0 0 28 28" aria-hidden="true"><polygon points="14,3 24,14 14,25 4,14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3.5 2"/><polygon points="14,7.5 19.5,14 14,20.5 8.5,14" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="1.5"/><circle cx="14" cy="14" r="2" fill="currentColor"/></svg>'
+    },
+    sonic: {
+      1: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 11h4l5-4v14l-5-4H5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M18 10a5.5 5.5 0 0 1 0 8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
+      2: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 11h3.5l4.5-4v14l-4.5-4H4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M15.5 9.5a6.5 6.5 0 0 1 0 9M19.5 6.5a10.5 10.5 0 0 1 0 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+      3: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3.5 11.5h3l4-3.5v12l-4-3.5h-3z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.6"/><path d="M14 9.5a6 6 0 0 1 0 9M17.8 6.5a10 10 0 0 1 0 15M21.5 3.8a14 14 0 0 1 0 20.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'
+    },
+    harpoon: {
+      1: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 23L21 7M15 6l7 1-1 7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      2: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 24L20 8M14 6l8 2-2 8M12 13l-4-1M15 16l1 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      3: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 24L22 6M15 5l8 1-1 8M11 11l-5-1M17 17l1 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="21" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 15l5-5" stroke="currentColor" stroke-width="2.6"/></svg>'
+    },
+    raider: {
+      1: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 16c3-4 8-5.5 14-5.5h3.5a3.5 3.5 0 0 1 0 7H10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13 10.5V7.5h4v3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+      2: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 10.5c3-2.8 7-3.5 13-3.5h3a2.5 2.5 0 0 1 0 5H9z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 19.5c3-2.8 7-3.5 13-3.5h3a2.5 2.5 0 0 1 0 5H9z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+      3: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 7.5h11l4 2.5-4 2.5H6zM4 14h13l5 2.5-5 2.5H4zM6 20.5h11l4 2-4 2H6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>'
+    },
+    armor: {
+      1: '<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="5" y="6" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.1" fill="currentColor"/><circle cx="19" cy="10" r="1.1" fill="currentColor"/><circle cx="9" cy="18" r="1.1" fill="currentColor"/><circle cx="19" cy="18" r="1.1" fill="currentColor"/></svg>',
+      2: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 7l9-3 9 3v14l-9 3-9-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 14l9 3 9-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+      3: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 6l10-3 10 3v16l-10 3-10-3z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M4 12l10 3 10-3M4 17l10 3 10-3M14 3v22" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>'
+    },
+    decoy: {
+      1: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="9" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="20" cy="19" r="2.2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
+      2: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="10" cy="15" r="4.5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="18.5" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 7v3M18.5 4v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+      3: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="8.5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8.5" cy="18.5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="19.5" cy="18.5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="14" cy="14.5" r="9.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3 2.5"/></svg>'
+    },
+    repair: {
+      1: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M17.5 6.5a4.5 4.5 0 0 0-5.4 5.9L6 18.5 9.5 22l6.1-6.1a4.5 4.5 0 0 0 5.9-5.4l-2.6 2.6-2.8-2.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+      2: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 22l9-9M13 7l8 8M18 6l4 4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M21 17l3 1-2 3-1-4zM8 7l2 3-3 1 1-4z" fill="currentColor"/></svg>',
+      3: '<svg viewBox="0 0 28 28" aria-hidden="true"><polygon points="14,3 23,8 23,20 14,25 5,20 5,8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M14 9v10M9 14h10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'
+    },
+    pressure: {
+      1: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 18a9 9 0 0 1 18 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="4" y1="21" x2="24" y2="21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14 5v4M11 7l3 2 3-2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+      2: '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 18.5a10 10 0 0 1 20 0" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 18.5a6 6 0 0 1 12 0" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="4" y1="22" x2="24" y2="22" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M14 3.5v4.5M9 6l2 2.5M19 6l-2 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+      3: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="10.5" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="2"/><circle cx="14" cy="14" r="6.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M14 3.5v3.5M14 21v3.5M3.5 14H7M21 14h3.5M10.5 14h7M14 10.5v7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>'
+    },
+    cluster: {
+      1: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="7.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="3 2.5"/><path d="M14 7v4M14 17v4M7 14h4M17 14h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="14" cy="14" r="2.2" fill="currentColor"/></svg>',
+      2: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="11" cy="13" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/><circle cx="17.5" cy="16" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/><path d="M11 9v8M7 13h8M17.5 12v8M13.5 16h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+      3: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="10.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="4 2"/><circle cx="14" cy="14" r="6.2" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.4"/><path d="M14 3.5v4.5M14 20v4.5M3.5 14H8M20 14h4.5M6.8 6.8l3.2 3.2M18 18l3.2 3.2M21.2 6.8L18 10M10 18l-3.2 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="14" cy="14" r="2.4" fill="currentColor"/></svg>'
+    }
+  };
+  const DD_STICKER_ICONS = {
+    w_bubble: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.5" fill="currentColor" fill-opacity=".25"/><path d="M8.5 9.5a4.5 4.5 0 0 1 4-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>',
+    w_slit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12c2-4 16-4 18 0-2 4-16 4-18 0z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.8"/><line x1="8" y1="12" x2="16" y2="12" stroke="currentColor" stroke-width="1.5"/></svg>',
+    w_portholes: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="12" r="1.5" fill="currentColor"/><circle cx="16" cy="12" r="1.5" fill="currentColor"/></svg>',
+    w_nose: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c5 3 6.5 9 6 15H6c-.5-6 1-12 6-15z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.8"/><path d="M12 5v13M6.5 12h11" stroke="currentColor" stroke-width="1.3"/></svg>',
+    h_conning: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3.5 1 4.5 4 4.5 9v6c0 1.5-2 3-4.5 3s-4.5-1.5-4.5-3v-6c0-5 1-8 4.5-9z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 6v5M9 13h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    h_airlock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 7.5v9M7.5 12h9" stroke="currentColor" stroke-width="1.5"/></svg>',
+    h_torp_pods: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="5.5" height="16" rx="2.7" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="14.5" y="4" width="5.5" height="16" rx="2.7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 12h5" stroke="currentColor" stroke-width="1.8"/></svg>',
+    h_planes: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10l7-1v6l-7-1zM22 10l-7-1v6l7-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><rect x="9" y="8" width="6" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>',
+    h_sonar_fin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l3.5 5v12h-7V8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><line x1="12" y1="8" x2="12" y2="17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    h_pd_gun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="15" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 10V3M14.5 10V3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="15" r="1.8" fill="currentColor"/></svg>'
+  };
+  function tierIcon(cat, tier) {
+    const t = Math.max(1, Math.min(3, Number(tier) || 1));
+    const grp = DD_TIER_ICONS[cat];
+    const svg = (grp && grp[t]) || (DD_ICONS[cat] || '');
+    return svg ? '<span class="dd-ic dd-tic t' + t + '">' + svg + '</span>' : '';
+  }
+  function stickerIcon(id, fallbackKind) {
+    const svg = DD_STICKER_ICONS[id] || DD_ICONS[fallbackKind] || '';
+    return svg ? '<span class="dd-ic">' + svg + '</span>' : '';
+  }
+
+  // v0.20 credit-purchasable component unlocks (e.g., Cluster Cloud T1/T2/T3)
+  const ownedUpgrades = new Set();
+  function isOwned(compId) {
+    const c = getComponent(compId);
+    if (!c || !(c.costCR > 0)) return true;
+    return ownedUpgrades.has(compId);
+  }
+  function buyAndEquip(cat, compId) {
+    const c = getComponent(compId);
+    if (!c || c.category !== cat) return { ok: false, reason: 'unknown' };
+    if (c.costCR > 0 && !ownedUpgrades.has(compId)) {
+      const cr = (typeof DFResources !== 'undefined' && DFResources.getCredits) ? DFResources.getCredits() : 0;
+      if (cr < c.costCR) return { ok: false, reason: 'need ' + c.costCR + ' CR', cost: c.costCR };
+      if (typeof DFResources !== 'undefined' && DFResources.spendCredits) DFResources.spendCredits(c.costCR);
+      ownedUpgrades.add(compId);
+    }
+    if (build && build.loadout) build.loadout[cat] = compId;
+    return { ok: true, owned: true, comp: c };
+  }
+
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -9712,7 +11313,7 @@ const DFDrydock = (() => {
           '<button class="tbtn dd-wide-action dd-ibtn" id="ddSave">' + ddIc('save') + '<span>SAVE</span></button>' +
           '<button class="tbtn dd-wide-action dd-ibtn" id="ddLoad">' + ddIc('load') + '<span>LOAD</span></button>' +
           '<input type="file" id="ddFile" accept="application/json,.json" hidden>' +
-          '<button class="tbtn dd-launch dd-wide-action dd-ibtn" id="ddLaunch">' + ddIc('launch') + '<span>LAUNCH TO OCEAN</span></button>' +
+          '<button class="tbtn dd-launch dd-wide-action dd-ibtn" id="ddLaunch">' + ddIc('launch') + '<span>LAUNCH / UNDOCK</span></button>' +
           '<button class="tbtn" id="ddClose" title="Close (B / Esc)" aria-label="Close Drydock">✕</button>' +
         '</div>' +
         '<div class="dd-body">' +
@@ -9720,31 +11321,28 @@ const DFDrydock = (() => {
             '<div class="dd-preview-wrap"><canvas id="ddCanvas"></canvas><div class="dd-preview-label" id="ddPreviewLabel"></div>' +
               '<div class="dd-tap-hint" id="ddTapHint"></div></div>' +
             '<div class="dd-power-pin"><div class="sec-title">Power Budget <small>Reactor allocation</small></div><div id="ddPower"></div></div>' +
-            '<div class="dd-quick" id="ddQuick"></div>' +
           '</div>' +
           '<div class="dd-controls">' +
             '<div class="dd-tabs" role="tablist" aria-label="Drydock categories">' +
               '<button class="dd-tab on" role="tab" data-dd-tab="hull" aria-selected="true">' + ddIc('hull') + '<span>HULL</span></button>' +
+              '<button class="dd-tab" role="tab" data-dd-tab="fittings" aria-selected="false">' + ddIc('hull') + '<span>FITTINGS</span></button>' +
               '<button class="dd-tab" role="tab" data-dd-tab="systems" aria-selected="false">' + ddIc('systems') + '<span>SYSTEMS</span></button>' +
-              '<button class="dd-tab" role="tab" data-dd-tab="fittings" aria-selected="false">' + ddIc('fittings') + '<span>FITTINGS</span></button>' +
               '<button class="dd-tab" role="tab" data-dd-tab="paint" aria-selected="false">' + ddIc('paint') + '<span>PAINT / SAVE</span></button>' +
             '</div>' +
             '<div class="dd-panels">' +
               '<div class="dd-panel active" data-dd-panel="hull" role="tabpanel">' +
                 '<div class="sec-title">Fuselage Shape</div><div class="dd-list" id="ddFuselages"></div>' +
               '</div>' +
+              '<div class="dd-panel" data-dd-panel="fittings" role="tabpanel">' +
+                '<div class="sec-title">Viewports <small>tap a part, then tap or drag onto the hull</small></div><div class="dd-list dd-stk-list" id="ddWindows"></div>' +
+                '<div class="sec-title">Hull Fittings</div><div class="dd-list dd-stk-list" id="ddFittings"></div>' +
+                '<div class="dd-fit-actions"><button class="tbtn" id="ddRemoveSel">Remove selected</button><button class="tbtn" id="ddClear">Clear fittings</button></div>' +
+              '</div>' +
               '<div class="dd-panel" data-dd-panel="systems" role="tabpanel">' +
-                '<div class="sec-title">Swappable Systems <small>12 systems · 3 tiers each</small></div>' +
+                '<div class="sec-title">Swappable Systems <small>14 systems · 3 tiers each</small></div>' +
                 '<div id="ddSystems"></div>' +
                 '<div class="sec-title">Derived Performance</div>' +
                 '<div id="ddStats" class="dd-stats"></div>' +
-              '</div>' +
-              '<div class="dd-panel" data-dd-panel="fittings" role="tabpanel">' +
-                '<div class="sec-title">Slap-On Windows / Viewports</div><div class="dd-stickers" id="ddWindows"></div>' +
-                '<div class="sec-title">Slap-On Hatches &amp; Fittings</div><div class="dd-stickers" id="ddFittings"></div>' +
-                '<div class="dd-row"><button class="tbtn dd-ibtn" id="ddUndo">' + ddIc('undo') + '<span>UNDO</span></button><button class="tbtn dd-ibtn" id="ddClear">' + ddIc('clear') + '<span>CLEAR</span></button></div>' +
-                '<div class="dd-hint" id="ddHint">Pick a window or fitting, then tap the hull preview to slap it on. Tap a placed part to remove it.</div>' +
-                '<div class="dd-quick" id="ddQuickMobile"></div>' +
               '</div>' +
               '<div class="dd-panel" data-dd-panel="paint" role="tabpanel">' +
                 '<div class="sec-title">Hull Paint / Trim</div><div class="dd-paints" id="ddPaints"></div>' +
@@ -9754,7 +11352,7 @@ const DFDrydock = (() => {
                   '<button class="tbtn dd-ibtn" id="ddUndo2">' + ddIc('undo') + '<span>UNDO</span></button></div>' +
               '</div>' +
             '</div>' +
-            '<div class="dd-mlaunch"><button class="tbtn dd-accent dd-ibtn" id="ddRandom3">' + ddIc('random') + '<span>RANDOMIZE</span></button><button class="tbtn dd-launch dd-ibtn" id="ddLaunch2">' + ddIc('launch') + '<span>LAUNCH TO OCEAN</span></button></div>' +
+            '<div class="dd-mlaunch"><button class="tbtn dd-accent dd-ibtn" id="ddRandom3">' + ddIc('random') + '<span>RANDOMIZE</span></button><button class="tbtn dd-launch dd-ibtn" id="ddLaunch2">' + ddIc('launch') + '<span>LAUNCH / UNDOCK</span></button></div>' +
           '</div>' +
         '</div>' +
         '<div class="dd-foot"><span id="ddStatus">Drydock ready.</span><span class="spacer"></span><span>B · toggle Drydock · Esc · close</span></div>' +
@@ -9783,9 +11381,9 @@ const DFDrydock = (() => {
       const b = e.target.closest('[data-paint]'); if (!b) return;
       build.paint = b.dataset.paint; DFAudio.click(); refresh();
     });
-    const stickerBtn = (kind, s) => '<button class="dd-stk" data-kind="' + kind + '" data-stk="' + s.id + '">' + ddIc(kind === 'window' ? 'window' : 'fitting') + '<span><b>' + esc(s.name) + '</b><small>' + esc(s.desc) + '</small></span></button>';
-    $('ddWindows').innerHTML = Object.keys(DF_WINDOWS).map(k => stickerBtn('window', DF_WINDOWS[k])).join('');
-    $('ddFittings').innerHTML = Object.keys(DF_FITTINGS).map(k => stickerBtn('fitting', DF_FITTINGS[k])).join('');
+    const stickerBtn = (kind, s) => '<button class="dd-stk" data-kind="' + kind + '" data-stk="' + s.id + '">' + stickerIcon(s.id, kind === 'window' ? 'window' : 'fitting') + '<span><b>' + esc(s.name) + '</b><small>' + esc(s.desc) + '</small></span></button>';
+    if ($('ddWindows')) $('ddWindows').innerHTML = Object.keys(DF_WINDOWS).map(k => stickerBtn('window', DF_WINDOWS[k])).join('');
+    if ($('ddFittings')) $('ddFittings').innerHTML = Object.keys(DF_FITTINGS).map(k => stickerBtn('fitting', DF_FITTINGS[k])).join('');
     root.querySelectorAll('.dd-stk').forEach(b => b.addEventListener('click', () => {
       const sel = { kind: b.dataset.kind, id: b.dataset.stk };
       stickerSel = (stickerSel && stickerSel.id === sel.id) ? null : sel;
@@ -9802,11 +11400,21 @@ const DFDrydock = (() => {
       const noneBox = dfIsOptionalSystem(cat.id) ? '<label class="dd-none" title="Leave this optional system unfitted (0 MW)"><input type="checkbox" data-none="' + cat.id + '"><span>NONE</span></label>' : '<span class="dd-core" title="Core system — always fitted">CORE</span>';
       return head + '<div class="dd-sys" data-sys="' + cat.id + '"><div class="dd-sys-head"><span class="dd-sys-lbl">' + ddIc(cat.id) + esc(cat.name) + '</span>' + noneBox + '<small id="ddSys_' + cat.id + '"></small></div>' +
       '<div class="dd-tiers">' + componentsIn(cat.id).map(c =>
-        '<button class="dd-tier" data-cat="' + cat.id + '" data-comp="' + c.id + '" title="' + esc(c.desc) + '"><span class="dd-tier-top">' + ddIc(cat.id) + '<em>T' + c.tier + '</em></span><span class="dd-tier-name">' + esc(c.name) + '</span></button>').join('') +
+        '<button class="dd-tier' + (c.costCR > 0 ? ' has-cost' : '') + '" data-cat="' + cat.id + '" data-comp="' + c.id + '" title="' + esc(c.desc) + '"><span class="dd-tier-top">' + tierIcon(cat.id, c.tier) + '<em>T' + c.tier + '</em></span><span class="dd-tier-name">' + esc(c.name) + '</span>' + (c.costCR > 0 ? '<span class="dd-cost" data-cost="' + c.id + '">' + c.costCR + ' CR</span>' : '') + '</button>').join('') +
       '</div><div class="dd-sys-desc" id="ddDesc_' + cat.id + '"></div></div>'; }).join('');
     $('ddSystems').addEventListener('click', e => {
       const b = e.target.closest('[data-comp]'); if (!b) return;
-      build.loadout[b.dataset.cat] = b.dataset.comp; DFAudio.click(); refresh();
+      const cat = b.dataset.cat, compId = b.dataset.comp;
+      const wasOwned = isOwned(compId);
+      const r = buyAndEquip(cat, compId);
+      if (!r.ok) {
+        status('Need ' + r.cost + ' CR to unlock ' + (getComponent(compId) ? getComponent(compId).name : compId) + '.', true);
+        DFAudio.click();
+        return;
+      }
+      if (!wasOwned) { DFAudio.helm(); status('Unlocked & fitted ' + r.comp.name + ' (−' + r.comp.costCR + ' CR)!'); }
+      else DFAudio.click();
+      refresh();
     });
     // v0.11 NONE checkbox per optional system
     $('ddSystems').addEventListener('change', e => {
@@ -9820,8 +11428,12 @@ const DFDrydock = (() => {
     $('ddName').addEventListener('input', e => { build.name = e.target.value.slice(0, 28); refreshPreviewLabel(); });
     $('ddNameRnd').addEventListener('click', () => { build.name = dfRandomName(); DFAudio.click(); refresh(); });
     $('ddRandom').addEventListener('click', () => { pushUndo(); build = dfRandomBuild(); stickerSel = null; DFAudio.helm(); status('Randomized a power-balanced submarine: ' + build.name); refresh(); });
-    $('ddUndo').addEventListener('click', undo);
-    $('ddClear').addEventListener('click', () => { if (!build.stickers.length) return; pushUndo(); build.stickers = []; DFAudio.click(); refresh(); });
+    if ($('ddUndo')) $('ddUndo').addEventListener('click', undo);
+    if ($('ddClear')) $('ddClear').addEventListener('click', () => { if (!build.stickers.length) return; pushUndo(); build.stickers = []; placedSel = -1; DFAudio.click(); status('Cleared hull fittings.'); refresh(); });
+    if ($('ddRemoveSel')) $('ddRemoveSel').addEventListener('click', () => {
+      if (placedSel < 0 || !build.stickers[placedSel]) { status('Tap a part on the hull first.', true); return; }
+      pushUndo(); const s = build.stickers.splice(placedSel, 1)[0]; placedSel = -1; DFAudio.click(); status('Removed ' + stickerName(s) + '.'); refresh();
+    });
     $('ddSave').addEventListener('click', saveJSON);
     $('ddLoad').addEventListener('click', () => $('ddFile').click());
     $('ddFile').addEventListener('change', loadJSON);
@@ -9891,6 +11503,7 @@ const DFDrydock = (() => {
       if (!st) return;
       const c = clampToHull(p.x + hullDrag.dx, p.y + hullDrag.dy);
       st.x = Math.round(c.x * 10) / 10; st.y = Math.round(c.y * 10) / 10;
+      orientSticker(st);
       drawPreview(0);
       if (e.cancelable) e.preventDefault();
     });
@@ -9937,7 +11550,7 @@ const DFDrydock = (() => {
         if (!DFSubRenderer.isOnHull(build.fuselage, p.x, p.y)) { status('That spot is off the hull — drop it on the hull itself.', true); return; }
         if (build.stickers.length >= DF_MAX_STICKERS) { status('Hull is full (' + DF_MAX_STICKERS + ' stickers).', true); return; }
         pushUndo();
-        build.stickers.push({ kind: d.kind, id: d.stk, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, rot: 0 });
+        build.stickers.push(makeSticker(d.kind, d.stk, p.x, p.y)); placedSel = build.stickers.length - 1;
         DFAudio.click(); status('Placed ' + stickerName({ kind: d.kind, id: d.stk }) + ' by drag.'); refresh();
       };
       b.addEventListener('pointerup', up);
@@ -9980,18 +11593,31 @@ const DFDrydock = (() => {
   }
   function onCanvasTap(e) {
     const p = canvasToHull(e);
+    const hit = hitSticker(p);
+    if (hit >= 0 && (!stickerSel || placedSel === hit)) {
+      placedSel = hit;
+      status(stickerName(build.stickers[hit]) + ' selected — drag to reposition, or use Remove selected.');
+      refresh();
+      return;
+    }
     if (!stickerSel) {
-      // click an existing sticker to remove it
-      const idx = hitSticker(p);
-      if (idx >= 0) { pushUndo(); const s = build.stickers.splice(idx, 1)[0]; status('Removed ' + stickerName(s) + '.'); refresh(); }
-      else status('Pick a window or fitting in FITTINGS, then tap the hull.', true);
+      status('Pick a window or fitting in FITTINGS, then tap the hull.', true);
       return;
     }
     if (!DFSubRenderer.isOnHull(build.fuselage, p.x, p.y)) { status('That spot is off the hull — tap on the hull itself.', true); return; }
     if (build.stickers.length >= DF_MAX_STICKERS) { status('Hull is full (' + DF_MAX_STICKERS + ' stickers).', true); return; }
     pushUndo();
-    build.stickers.push({ kind: stickerSel.kind, id: stickerSel.id, x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, rot: 0 });
+    build.stickers.push(makeSticker(stickerSel.kind, stickerSel.id, p.x, p.y)); placedSel = build.stickers.length - 1;
     DFAudio.click(); status('Slapped on ' + stickerName(stickerSel) + '.'); refresh();
+  }
+  let placedSel = -1;
+  function orientSticker(s) {
+    const a = dfHullOutwardAngle(build.fuselage, s.x, s.y, s.id);
+    s.angle = a; s.rot = a;
+    return s;
+  }
+  function makeSticker(kind, id, x, y) {
+    return orientSticker({ kind, id, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, rot: 0 });
   }
   function stickerName(s) { return (s.kind === 'window' ? DF_WINDOWS[s.id] : DF_FITTINGS[s.id]).name; }
   function hitSticker(p) {
@@ -10042,6 +11668,21 @@ const DFDrydock = (() => {
     // gentle bob in the drydock water
     ctx.translate(0, Math.sin(previewT * 1.3) * 1.2);
     DFSubRenderer.drawSub(ctx, build, { t: previewT, speedFrac: 0.45 });
+    build.stickers.forEach((s, i) => {
+      if (s.id !== 'h_pd_gun') return;
+      if (placedSel !== i && !(stickerSel && stickerSel.id === 'h_pd_gun')) return;
+      const a = isFinite(s.angle) ? s.angle : 0;
+      const face = a - Math.PI / 2; // canvas 0 is +X; our 0 is -Y
+      ctx.save(); ctx.translate(s.x, s.y);
+      ctx.strokeStyle = 'rgba(255,196,90,.55)'; ctx.fillStyle = 'rgba(255,196,90,.10)'; ctx.lineWidth = 0.7;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 28, face - 95 * Math.PI / 180, face + 95 * Math.PI / 180); ctx.closePath();
+      ctx.fill(); ctx.stroke(); ctx.restore();
+    });
+    if (placedSel >= 0 && build.stickers[placedSel]) {
+      const s = build.stickers[placedSel];
+      ctx.strokeStyle = 'rgba(244,184,68,.95)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(s.x, s.y, 11, 0, Math.PI * 2); ctx.stroke();
+    }
     // slot markers
     const f = getFuselage(build.fuselage);
     if (stickerSel) {
@@ -10108,7 +11749,13 @@ const DFDrydock = (() => {
     root.querySelectorAll('[data-fuselage]').forEach(b => b.classList.toggle('on', b.dataset.fuselage === build.fuselage));
     root.querySelectorAll('[data-paint]').forEach(b => b.classList.toggle('on', b.dataset.paint === build.paint));
     root.querySelectorAll('.dd-stk').forEach(b => b.classList.toggle('on', !!stickerSel && b.dataset.stk === stickerSel.id));
-    root.querySelectorAll('[data-comp]').forEach(b => b.classList.toggle('on', build.loadout[b.dataset.cat] === b.dataset.comp));
+    root.querySelectorAll('[data-comp]').forEach(b => {
+      const id = b.dataset.comp, owned = isOwned(id);
+      b.classList.toggle('on', build.loadout[b.dataset.cat] === id);
+      b.classList.toggle('locked', !owned);
+      const pill = b.querySelector('[data-cost]');
+      if (pill) { const c = getComponent(id); pill.textContent = owned ? 'OWNED' : (c.costCR + ' CR'); pill.classList.toggle('owned', owned); }
+    });
     root.querySelectorAll('[data-none]').forEach(cbx => {
       const off = build.loadout[cbx.dataset.none] === 'none';
       cbx.checked = off;
@@ -10133,15 +11780,17 @@ const DFDrydock = (() => {
       else if (cat.id === 'armor') info = c.hullHP + ' HP · mass ×' + c.mass.toFixed(2) + ' · ' + (c.speedMul < 1 ? '-' + Math.round((1 - c.speedMul) * 100) + '% speed' : 'no penalty');
       else if (cat.id === 'decoy') info = c.ammo + ' decoys · ' + c.duration + ' s';
       else if (cat.id === 'repair') info = c.divers + ' divers · +' + c.rate.toFixed(1) + ' HP/s · ' + c.drawMW + ' MW';
+      else if (cat.id === 'cluster') info = c.ammo + ' charges · ' + c.radius + ' m · ' + c.duration + ' s';
+      else if (cat.id === 'pressure') info = 'Rated ' + c.depthRating + ' m · Unlocks Layer ' + c.maxLayer;
       if (c.none) info = 'NOT FITTED · 0 MW';
       $('ddSys_' + cat.id).textContent = info;
       $('ddDesc_' + cat.id).textContent = c.none ? 'Not fitted — slot left empty to save reactor power. Tick NONE off or pick a tier to fit it.' : c.desc;
     });
 
-    const sum = dfPowerSummary(build.loadout);
+    const sum = dfBuildStats(build).power;
     const cbgt = sum.combat;
     const maxMW = Math.max(cbgt.output, cbgt.draw) * 1.1;
-    const segColors = { hotel: '#5d7380', propulsion: '#35e0d0', shields: '#3fc7ff', stealth: '#b08cff', sonar: '#7fe08f', torpedo: '#f4b844', sonic: '#7fe8ff', harpoon: '#ffd27a', raider: '#ff8a6a', decoy: '#7fe08f' };
+    const segColors = { hotel: '#5d7380', propulsion: '#35e0d0', shields: '#3fc7ff', stealth: '#b08cff', sonar: '#7fe08f', torpedo: '#f4b844', sonic: '#7fe8ff', harpoon: '#ffd27a', raider: '#ff8a6a', decoy: '#7fe08f', cluster: '#6ae8ff', pressure: '#5aa8ff' };
     const segs = Object.keys(cbgt.parts).map(k => '<i style="width:' + (100 * cbgt.parts[k] / maxMW).toFixed(1) + '%;background:' + segColors[k] + '" title="' + k + ' ' + cbgt.parts[k].toFixed(1) + ' MW"></i>').join('');
     const surplus = cbgt.surplus;
     $('ddPower').innerHTML =
@@ -10162,6 +11811,10 @@ const DFDrydock = (() => {
       '<div><small>SHIELDS</small><b>' + st.shieldStrength + ' ×4</b></div>' +
       '<div><small>TORPEDO</small><b>' + st.torpedo.damage + ' dmg</b></div>' +
       '<div><small>SONAR</small><b>' + st.sonarRange + ' m</b></div>' +
+      '<div><small>VISIBILITY</small><b>+' + (st.visibilityBonus || 0) + ' m</b></div>' +
+      '<div><small>TORP AMMO</small><b>' + (st.torpMax || 0) + '</b></div>' +
+      '<div><small>EVASION</small><b>+' + Math.round((st.torpedoEvasion || 0) * 100) + '%</b></div>' +
+      '<div><small>HULL PARTS</small><b>' + (st.hullDrawMW || 0).toFixed(1) + ' MW</b></div>' +
       '<div><small>SIGNATURE</small><b>' + Math.round(st.signature * 100) + '%</b></div>' +
       '<div><small>RECHARGE</small><b>' + st.shieldRecharge.toFixed(1) + '/s</b></div>' +
       '<div><small>HULL HP</small><b>' + st.hullMax + '</b></div>' +
@@ -10252,14 +11905,14 @@ const DFDrydock = (() => {
   function getBuild() { return build ? dfClone(build) : null; }
   function setBuild(b) { build = dfSanitizeBuild(b); if (open_) refresh(); }
 
-  return { open, close, toggle, isOpen, getBuild, setBuild, setTab, getTab, cb };
+  return { tierIcon, stickerIcon, isOwned, buyAndEquip, DD_TIER_ICONS, DD_STICKER_ICONS, open, close, toggle, isOpen, getBuild, setBuild, setTab, getTab, cb };
 })();
 
 /* ==== engine/bridge.js ==== */
 /* =====================================================================
    DEPTH FINDER — OUTER-EDGE BRIDGE CONSOLE STATE & CONTROLS
    ===================================================================== */
-const GAME_VER = 'v0.19';
+const GAME_VER = 'v0.23';
 
 const DFBridge = (() => {
   const $ = id => document.getElementById(id);
@@ -10480,6 +12133,7 @@ const DFBridge = (() => {
     return 30;                                                  // overdrawn but capacitor still covering
   }
   function updateMineFab(dt) {
+    return;   // v0.23: mines are finite onboard ammo, restocked only at Home Dock
     if (!deployed()) return;
     if (state.mines >= state.mineCapacity) { state.mineFab = 0; state.mineFabSec = 0; state.mineFabPaused = false; return; }
     const sec = mineFabSeconds();
@@ -10555,6 +12209,7 @@ const DFBridge = (() => {
   }
   function fireFore() {
     if (noTorps()) return;
+    if (deployed() && (DFSim.sim.torpAmmo || 0) <= 0) { DFAudio.click(); log('NO TORPEDOES — RESTOCK AT HOME DOCK', true); return; }
     const idx = state.tubes.fore.indexOf(true);
     if (idx < 0) {
       if (state.cool.fore > 0) { log('Fore tubes reloading…', true); return; }
@@ -10568,6 +12223,7 @@ const DFBridge = (() => {
   }
   function fireAft() {
     if (noTorps()) return;
+    if (deployed() && (DFSim.sim.torpAmmo || 0) <= 0) { DFAudio.click(); log('NO TORPEDOES — RESTOCK AT HOME DOCK', true); return; }
     if (!state.tubes.aft[0]) {
       if (state.cool.aft > 0) { log('Aft tube reloading…', true); return; }
       state.tubes.aft = [true]; updateTubes(); DFAudio.click();
@@ -10733,17 +12389,27 @@ const DFBridge = (() => {
   }
 
   function launchBuild(build) {
-    DFSim.deploy(build, DFView.getSeabed());
+    const refit = DFSim.isDeployed() && typeof DFWorld !== 'undefined' && DFWorld.W && !!DFWorld.W.map;
+    const undockAtHome = !!(refit && DFSim.sim.dockedForRefit);
+    DFSim.deploy(build, DFView.getSeabed(), { refit, undockAtHome });
     state.waypoint = null;
     DFView.clearWaypoint();
     reverseOn = false;
     applyVesselToBridge(DFSim.sim.build);
     DFView.resetView();
     // v0.06: launch drops a balanced Atlantis patrol into the reef at safe distances.
-    if (typeof DFEnemies !== 'undefined') {
-      const spawned = DFEnemies.spawnDefaultPatrol();
-      log('Atlantis ' + DF_ENEMY_SCENARIOS.mixed_patrol.name + ' detected: ' + spawned.map(e => e.name).join(', ') + '.');
+    if (typeof DFEnemies !== 'undefined' && !refit) {
+      DFEnemies.clear();
+      // v0.21 calm Layer 1 pacing: single distant Atlantis Scout patrol well outside the safe basin
+      DFEnemies.spawn('atlantis_scout', { dist: 1450, bearing: 45 });
+      log('Layer 1 — The Shallows: calm waters. Scan, harvest resources, and upgrade Pressure Refit at Home Dock to dive deeper.');
       updateEnemyContacts(true);
+    } else if (refit) {
+      log(undockAtHome ? 'Undocked from Home Dock — credits, research, map and upgrades kept.' : 'Refit complete — credits, research, map and upgrades kept.');
+    }
+    if (refit) {
+      state.mines = state.mineCapacity;
+      const mc = $('mineCount'); if (mc) mc.textContent = state.mines + ' / ' + state.mineCapacity;
     }
     closeDrawer();
     const b = dfPowerBudget(build.loadout, {});
@@ -11217,7 +12883,8 @@ const DFBridge = (() => {
       else if (type === 'enemy_fire') DFAudio.torpedoFar();
       else if (type === 'enemy_sonic' || type === 'sonic_hit') DFAudio.sonic();
       else if (type === 'torp_intercepted' || type === 'decoy_hit') DFAudio.explosion(false);
-      if (type === 'enemy_destroyed') log('Atlantis ' + data.enemy.name + ' destroyed' + (data.source ? ' by ' + data.source : '') + '!');
+      if (type === 'boss_victory') log('★★★ HADAL BLACK CONQUERED! Atlantis Dreadnought defeated (+' + data.rewardCR + ' CR, +' + data.rewardRP + ' RP)!', true);
+      else if (type === 'enemy_destroyed') log('Atlantis ' + data.enemy.name + ' destroyed' + (data.source ? ' by ' + data.source : '') + '!');
       else if (type === 'player_hit') log('Hit on ' + data.arc.toUpperCase() + ' by ' + data.source + (data.shield ? ' — shields absorbed ' + Math.round(data.shield) : '') + (data.hull ? ' — hull -' + Math.round(data.hull) : '') + (data.reinforced ? ' (reinforced arc)' : ''), true);
       else if (type === 'player_destroyed') log('HULL BREACH — your submarine has been destroyed!', true);
       else if (type === 'decoy_hit') log('Enemy torpedo lured into your acoustic decoy');
@@ -11227,7 +12894,8 @@ const DFBridge = (() => {
     updateEnemyContacts(true);
   }
 
-  return { init, state, log, launchBuild, smartClickThrottle, setReverse, isReverse() { return reverseOn; }, setSpeed, mineFabSeconds, updateMineFab, setDrawer, toggleDrawer, closeDrawer, getOpenDrawer, clearWaypointMarker, setThrottleLimit, sonar };
+  function restockMines() { state.mines = state.mineCapacity; state.mineFab = 0; const mc = $('mineCount'); if (mc) mc.textContent = state.mines + ' / ' + state.mineCapacity; }
+  return { restockMines, init, state, log, launchBuild, smartClickThrottle, setReverse, isReverse() { return reverseOn; }, setSpeed, mineFabSeconds, updateMineFab, setDrawer, toggleDrawer, closeDrawer, getOpenDrawer, clearWaypointMarker, setThrottleLimit, sonar };
 })();
 
 if (typeof document !== 'undefined' && document.getElementById('bridge')) {
@@ -11274,6 +12942,7 @@ const DFHud = (() => {
     decoy: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="18" y="22" width="12" height="16" rx="4" fill="#f4b844" stroke="#ffe3a0" stroke-width="1.5"/><path d="M24 22v-6" stroke="#ffe3a0" stroke-width="2"/><circle cx="24" cy="13" r="3" fill="#ff5a4a"/><g fill="#bfefff" opacity=".8"><circle cx="10" cy="16" r="3"/><circle cx="38" cy="18" r="2.5"/><circle cx="12" cy="34" r="2"/><circle cx="37" cy="33" r="3.2"/><circle cx="34" cy="8" r="1.8"/></g></svg>',
     divers: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="14" r="7" fill="#1b3a4a" stroke="#7fe08f" stroke-width="2"/><rect x="14" y="12" width="9" height="4" rx="2" fill="#9fe8ff"/><path d="M10 40c0-9 4-14 8-14s8 5 8 14z" fill="#1b3a4a" stroke="#7fe08f" stroke-width="2"/><path d="M28 36L42 10" stroke="#cfd8dc" stroke-width="3"/><path d="M38 6l6 2-2 6-3-2z" fill="#cfd8dc"/><path d="M27 33l-4 2 3 4" stroke="#ffe27a" stroke-width="2" fill="none"/></svg>',
     harvester: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40h32" stroke="#8a6720" stroke-width="3" stroke-linecap="round"/><path d="M14 40L21 8h6l7 32" fill="none" stroke="#f4b844" stroke-width="2.6" stroke-linejoin="round"/><path d="M17 30h14M18.5 22h11M20 15h8" stroke="#ffe3a0" stroke-width="2"/><path d="M24 8v-3" stroke="#ffe3a0" stroke-width="2"/><circle cx="24" cy="4" r="2" fill="#ff5a4a"/><path d="M30 34l8-6" stroke="#4fe0b8" stroke-width="3" stroke-linecap="round"/><circle cx="39" cy="27" r="3.5" fill="#4fe0b8"/><circle cx="12" cy="34" r="2.5" fill="#5aa8ff"/></svg>',
+    cluster: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="15" fill="#0c2633" stroke="#6ae8ff" stroke-width="2" stroke-dasharray="5 3"/><circle cx="24" cy="24" r="8" fill="#6ae8ff" opacity=".28"/><path d="M24 8v6M24 34v6M8 24h6M34 24h6M13 13l4 4M31 31l4 4M35 13l-4 4M17 31l-4 4" stroke="#ffe27a" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="24" r="3.5" fill="#ffffff"/></svg>',
     power: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="15" fill="#0a1724" stroke="#f4b844" stroke-width="2.5"/><path d="M26 9l-10 17h7l-2 13 11-18h-7z" fill="#f4b844"/><g stroke="#8a6720" stroke-width="3"><path d="M24 4v4M24 40v4M4 24h4M40 24h4"/></g></svg>'
   };
 
@@ -11292,6 +12961,7 @@ const DFHud = (() => {
     { id: 'stealth', label: 'STEALTH', strip: 'stealth' },
     { id: 'evasive', label: 'EVADE', strip: 'evasive' },   // v0.13 Evasive Maneuvers
     { id: 'decoy', label: 'DECOY', strip: 'decoy' },
+    { id: 'cluster', label: 'CLUSTER', strip: 'cluster' },
     { id: 'divers', label: 'DIVERS', strip: 'divers' },
     { id: 'power', label: 'POWER', strip: 'power' }
   ];
@@ -11330,7 +13000,7 @@ const DFHud = (() => {
       '<button class="mbtn wpn" data-click="btnSonar">ACTIVE PING</button><button class="mbtn" data-click="btnGrid" data-mirror="btnGrid">GRID</button>' +
       '<button class="mbtn" data-click="btnResetView">◎ CENTER</button>' +
       '<button class="mbtn scn" data-scn="mixed_patrol">MIXED PATROL</button><button class="mbtn scn" data-scn="cargo_convoy">CARGO CONVOY</button>' +
-      '<button class="mbtn scn" data-scn="warsub_clash">WAR-SUB CLASH</button><button class="mbtn" data-spawn-cycle="1">SPAWN CLASS ▸</button>' +
+      '<button class="mbtn scn" data-scn="warsub_clash">WAR-SUB CLASH</button><button class="mbtn scn" data-scn="dreadnought_guard">BOSS VAULT</button><button class="mbtn" data-spawn-cycle="1">SPAWN CLASS ▸</button>' +
       '<button class="mbtn clear" data-atlclear="1">CLEAR</button><span class="minfo" id="msContacts">—</span>' },
     evasive: { side: 'top', title: 'EVASIVE MANEUVERS', html:
       '<button class="mbtn togglebtn" data-evasive="1">EVASIVE: OFF</button>' +
@@ -11339,6 +13009,8 @@ const DFHud = (() => {
       '<button class="mbtn togglebtn" data-click="btnStealth" data-mirror="btnStealth">STEALTH: OFF</button><span class="minfo" id="msStealthInfo">—</span>' },
     decoy: { side: 'top', title: 'ACOUSTIC DECOY', html:
       '<button class="mbtn wpn" data-click="btnDecoy">DROP DECOY</button><span class="minfo" id="msDecoyInfo">—</span>' },
+    cluster: { side: 'top', title: 'CLUSTER CLOUD · TORPEDO INTERCEPT', html:
+      '<button class="mbtn wpn" data-cluster="1">FIRE CLUSTER CLOUD</button><span class="minfo" id="msClusterInfo">—</span>' },
     divers: { side: 'top', title: 'REPAIR DIVERS · DEFENSIVE DIVERS', html:
       '<button class="mbtn togglebtn" data-click="btnDivers" data-mirror="btnDivers">REPAIR DIVERS: OFF</button>' +
       '<button class="mbtn wpn" data-defdivers="1">DEFENSIVE DIVERS → HARVESTER (50 CR)</button><span class="minfo" id="msDiversInfo">—</span>' },
@@ -11378,6 +13050,22 @@ const DFHud = (() => {
         '<div class="ins-hazard" id="insHazard" hidden></div>' +
       '</div>' +
       '</div>' +
+      '<div id="bossBar" class="bossbar" hidden role="status" aria-live="polite">' +
+        '<div class="boss-head"><b id="bossName">ATLANTIS DREADNOUGHT</b><span id="bossDist">—</span></div>' +
+        '<div class="boss-bars">' +
+          '<div class="boss-track shd"><i id="bossShdBar"></i><span>SHD</span></div>' +
+          '<div class="boss-track hull"><i id="bossHullBar"></i><span>HULL</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div id="minimapWrap" class="minimap-wrap collapsed">' +
+        '<div class="nav-pills"><button id="btnMinimap" class="minimap-toggle" aria-expanded="false" title="Toggle tactical radar mini-map & compass">◎ RADAR</button><button id="btnAscend" class="ascend-btn" hidden title="Ascend up one depth layer">▲ ASCEND</button><button id="btnDockRefit" class="dock-btn" hidden title="Dock and refit at Home Dock">⚓ DOCK &amp; REFIT</button></div>' +
+        '<div id="minimapPanel" class="minimap-panel" hidden>' +
+          '<canvas id="minimapCanvas" width="156" height="156" aria-label="Tactical radar mini-map"></canvas>' +
+          '<div class="minimap-foot" id="minimapHdg">HDG 000° N</div>' +
+        '</div>' +
+      '</div>' +
+      '<div id="rimToast" class="rim-toast pressure-banner" hidden role="alert"></div>' +
+      '<div id="victoryBanner" class="victory-banner" hidden role="status"><b id="vicTitle"></b><small id="vicSub"></small></div>' +
       '<div id="miniTop" class="ministrip top" aria-hidden="true"></div>' +
       '<div id="telegraph" aria-label="Engine telegraph throttle">' +
         '<div class="tg-read" id="tgRead">0 kt</div>' +
@@ -11429,6 +13117,135 @@ const DFHud = (() => {
     DFBridge.log(on ? 'EVASIVE MANEUVERS — jinking helm, harder to hit (2.5 MW, -12% speed)' : 'Evasive maneuvers off');
   }
 
+  let minimapOpen = false;
+  function isMinimapOpen() { return minimapOpen; }
+  function toggleMinimap(force) {
+    minimapOpen = (typeof force === 'boolean') ? force : !minimapOpen;
+    const wrap = $('minimapWrap'), panel = $('minimapPanel'), btn = $('btnMinimap');
+    if (wrap) wrap.classList.toggle('collapsed', !minimapOpen);
+    if (panel) panel.hidden = !minimapOpen;
+    if (btn) {
+      btn.setAttribute('aria-expanded', minimapOpen ? 'true' : 'false');
+      btn.textContent = minimapOpen ? '✕ RADAR' : '◎ RADAR';
+    }
+    if (minimapOpen) drawMinimap();
+    return minimapOpen;
+  }
+
+  function deployClusterHud() {
+    if (!deployed() || !DFSim.deployClusterCloud) return;
+    const r = DFSim.deployClusterCloud();
+    if (!r.ok) {
+      if (r.reason === 'not fitted') DFBridge.log('Cluster Cloud not fitted — unlock & equip in Drydock (50 CR for T1)', true);
+      else if (r.reason === 'empty') DFBridge.log('Cluster Cloud charges depleted', true);
+      else if (r.reason === 'recharging') DFBridge.log('Cluster Cloud recharging…');
+    } else {
+      DFBridge.log('Cluster Cloud deployed — ' + r.ammo + ' charge' + (r.ammo === 1 ? '' : 's') + ' left');
+    }
+  }
+
+  function drawMinimap() {
+    if (!minimapOpen) return;
+    const cv = $('minimapCanvas'); if (!cv) return;
+    const c = cv.getContext('2d'); if (!c) return;
+    const w = cv.width, h = cv.height, cx = w / 2, cy = h / 2, R = w / 2 - 10;
+    const rangeM = 2800;
+    const S = deployed() ? DFSim.sim : null;
+    const px = S ? S.x : 0, py = S ? S.y : 0, hdg = S ? (S.heading || 0) : 0;
+
+    c.clearRect(0, 0, w, h);
+    // radar dish background
+    c.save();
+    c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(4,16,24,.92)'; c.fill();
+    c.lineWidth = 1.6; c.strokeStyle = 'rgba(53,224,208,.55)'; c.stroke();
+    c.clip();
+
+    // range rings & crosshairs
+    c.strokeStyle = 'rgba(53,224,208,.16)'; c.lineWidth = 1;
+    [0.33, 0.66].forEach(f => { c.beginPath(); c.arc(cx, cy, R * f, 0, Math.PI * 2); c.stroke(); });
+    c.beginPath(); c.moveTo(cx - R, cy); c.lineTo(cx + R, cy); c.moveTo(cx, cy - R); c.lineTo(cx, cy + R); c.stroke();
+
+    const toMini = (wx, wy) => {
+      const dx = (wx - px) / rangeM * R, dy = (wy - py) / rangeM * R;
+      const d = Math.hypot(dx, dy);
+      if (d > R - 3) { const k = (R - 3) / d; return { x: cx + dx * k, y: cy + dy * k, edge: true }; }
+      return { x: cx + dx, y: cy + dy, edge: false };
+    };
+
+    // seabed rocks & wrecks/ruins
+    if (typeof DFWorld !== 'undefined' && DFWorld.W) {
+      c.fillStyle = 'rgba(85,125,140,.42)';
+      (DFWorld.W.map && DFWorld.W.map.rocks ? DFWorld.W.map.rocks : []).forEach(rk => {
+        if (Math.hypot(rk.x - px, rk.y - py) > rangeM) return;
+        const p = toMini(rk.x, rk.y);
+        c.beginPath(); c.arc(p.x, p.y, Math.max(1.5, (rk.r || 60) / rangeM * R), 0, Math.PI * 2); c.fill();
+      });
+      (DFWorld.W.wrecks || []).forEach(wk => {
+        if (Math.hypot(wk.x - px, wk.y - py) > rangeM * 1.1) return;
+        const p = toMini(wk.x, wk.y);
+        c.fillStyle = wk.ruins ? '#ffd266' : 'rgba(180,190,170,.6)';
+        c.fillRect(p.x - 2, p.y - 2, 4, 4);
+      });
+    }
+
+    if (S && (S.depthLayer || 1) === 1 && DFSim.HOME_DOCK) {
+      const dk = toMini(DFSim.HOME_DOCK.x, DFSim.HOME_DOCK.y);
+      c.fillStyle = '#5dffc2'; c.font = 'bold 13px Consolas, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('⚓', dk.x, dk.y);
+    }
+    // discovered resources & harvesters
+    if (typeof DFResources !== 'undefined' && DFResources.R) {
+      DFResources.R.nodes.forEach(nd => {
+        if (!nd.discovered || nd.state === 'depleted') return;
+        const p = toMini(nd.x, nd.y);
+        c.fillStyle = nd.state === 'derrick' ? '#4fe0b8' : '#f4b844';
+        c.fillRect(p.x - 2.5, p.y - 2.5, 5, 5);
+      });
+    }
+
+    // Atlantis contacts & Dreadnought boss
+    if (typeof DFEnemies !== 'undefined') {
+      DFEnemies.live().forEach(e => {
+        if (typeof DFFog !== 'undefined' && !DFFog.enemyVisible(e.x, e.y) && !(e.cls && e.cls.isBoss)) return;
+        const p = toMini(e.x, e.y);
+        if (e.cls && e.cls.isBoss) {
+          c.fillStyle = '#ff5a4a'; c.strokeStyle = '#ffe27a'; c.lineWidth = 1.4;
+          c.beginPath(); c.moveTo(p.x, p.y - 5.5); c.lineTo(p.x + 5.5, p.y); c.lineTo(p.x, p.y + 5.5); c.lineTo(p.x - 5.5, p.y); c.closePath();
+          c.fill(); c.stroke();
+        } else {
+          c.fillStyle = '#ff6a5c';
+          c.beginPath(); c.arc(p.x, p.y, 2.8, 0, Math.PI * 2); c.fill();
+        }
+      });
+      // incoming torpedoes
+      (DFEnemies.E.torpedoes || []).forEach(tp => {
+        if (Math.hypot(tp.x - px, tp.y - py) > rangeM) return;
+        const p = toMini(tp.x, tp.y);
+        c.fillStyle = '#ffe27a';
+        c.beginPath(); c.arc(p.x, p.y, 1.8, 0, Math.PI * 2); c.fill();
+      });
+    }
+
+    // player heading cone & chevron at center
+    const rad = hdg * Math.PI / 180;
+    c.save(); c.translate(cx, cy); c.rotate(rad);
+    c.fillStyle = 'rgba(53,224,208,.14)';
+    c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R * 0.65, -Math.PI / 2 - 0.35, -Math.PI / 2 + 0.35); c.closePath(); c.fill();
+    c.fillStyle = '#6ae8ff';
+    c.beginPath(); c.moveTo(0, -6); c.lineTo(4.5, 5); c.lineTo(0, 2.5); c.lineTo(-4.5, 5); c.closePath(); c.fill();
+    c.restore();
+    c.restore();
+
+    // cardinal N/E/S/W compass ticks around outer rim
+    c.font = 'bold 9px Consolas, monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = '#ffe27a'; c.fillText('N', cx, 6);
+    c.fillStyle = '#8ccad4'; c.fillText('S', cx, h - 6); c.fillText('W', 6, cy); c.fillText('E', w - 6, cy);
+
+    const card = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(((hdg % 360) + 360) % 360 / 45) % 8];
+    setText($('minimapHdg'), 'HDG ' + String(Math.round(((hdg % 360) + 360) % 360)).padStart(3, '0') + '° ' + card);
+  }
+
   function quickAction(icon) {
     closeMiniStrip();
     switch (icon) {
@@ -11448,6 +13265,7 @@ const DFHud = (() => {
       case 'stealth': click('btnStealth'); break;
       case 'evasive': toggleEvasiveHud(); break;
       case 'decoy': click('btnDecoy'); break;
+      case 'cluster': deployClusterHud(); break;
       case 'divers': click('btnDivers'); break;
       case 'power': click('btnDrydock'); break;
       case 'harvester': harvesterQuick(); break;
@@ -11542,7 +13360,35 @@ const DFHud = (() => {
             const r = DFResources.startBuild(n);
             if (!r.ok) { DFAudio.click(); DFBridge.log('Cannot deploy ' + DFResources.harvesterName(n) + ': ' + r.reason, true); }
           } else if (deployed()) lockFollow('node', n, nodeLabel(n));
-          refreshHarvesterStrip(); updateHud(true);
+          // v0.20 Cluster Cloud button badge & cooldown
+    if (dep) {
+      const cc = S.stats && S.stats.components ? S.stats.components.cluster : null;
+      const fittedCC = !!cc && !cc.none;
+      badge('cluster', fittedCC ? (S.clusterAmmo + '/' + S.clusterMax) : 'BUY', fittedCC && S.clusterAmmo > 0 ? 'on' : '');
+      const cb = document.querySelector('.iconbtn[data-icon="cluster"]');
+      if (cb) {
+        cb.classList.toggle('active', fittedCC && S.clusterClouds && S.clusterClouds.length > 0);
+        cb.classList.toggle('unfitted', !fittedCC);
+      }
+      const cdEl = document.querySelector('[data-cd="cluster"]');
+      if (cdEl) cdEl.style.height = (fittedCC && cc.cooldown > 0 && S.clusterCd > 0) ? Math.min(100, (S.clusterCd / cc.cooldown) * 100).toFixed(0) + '%' : '0%';
+    }
+    // v0.20 Boss health/shield bar
+    const bbEl = $('bossBar');
+    if (bbEl && typeof DFEnemies !== 'undefined' && DFEnemies.activeBoss) {
+      const boss = DFEnemies.activeBoss();
+      bbEl.hidden = !boss;
+      if (boss) {
+        setText($('bossName'), '★ ' + boss.name.toUpperCase());
+        const dM = dep ? Math.round(Math.hypot(boss.x - S.x, boss.y - S.y)) : 0;
+        setText($('bossDist'), dM + ' m');
+        const shdAvg = ['fore', 'stbd', 'aft', 'port'].reduce((a, k) => a + (boss.shields[k] || 0), 0) / Math.max(1, boss.shieldMax * 4);
+        setW($('bossShdBar'), shdAvg * 100);
+        setW($('bossHullBar'), (boss.hullHP / Math.max(1, boss.hullMax)) * 100);
+      }
+    }
+    if (minimapOpen) drawMinimap();
+    refreshHarvesterStrip(); updateHud(true);
           return;
         }
         if (b.dataset.click) { click(b.dataset.click); }
@@ -11832,7 +13678,7 @@ const DFHud = (() => {
     setText($('hudVessel'), dep ? S.build.name.toUpperCase() : 'NO VESSEL');
     // ---- bottom badges ----
     const foreReady = bs.tubes.fore.filter(Boolean).length, aftReady = bs.tubes.aft.filter(Boolean).length;
-    badge('torpedo', foreReady + aftReady + '/3', foreReady + aftReady ? '' : 'warn');
+    badge('torpedo', ((S && S.torpAmmo) || 0) + '/' + ((S && S.torpMax) || 0), S && S.torpAmmo ? '' : 'warn');
     cd('torpedo', bs.cool.fore > 0 && !foreReady ? bs.cool.fore / 8 : 0);
     if (dep) {
       const L = S.stats.components;
@@ -11849,8 +13695,8 @@ const DFHud = (() => {
       const hp = S.harpoon;
       badge('harpoon', hp.state === 'idle' ? (hp.cd > 0 ? '···' : 'RDY') : hp.state.slice(0, 4).toUpperCase(), hp.state !== 'idle' ? 'on' : '');
       const rs = DFSim.raiderStatus();
-      badge('raider', rs.out ? rs.out + ' OUT' : rs.bays + ' BAY');
-      badge('mine', bs.mines < bs.mineCapacity ? bs.mines + '·' + Math.round((bs.mineFab || 0) * 100) + '%' : String(bs.mines), bs.mines ? '' : 'warn');
+      badge('raider', ((S && S.raiderStock) || 0) + '/' + ((S && S.raiderMax) || 0), S && S.raiderStock ? '' : 'warn');
+      badge('mine', bs.mines + '/' + bs.mineCapacity, bs.mines ? '' : 'warn');
       cd('mine', bs.mines < bs.mineCapacity ? 1 - (bs.mineFab || 0) : 0);
       // ---- top glows ----
       document.querySelector('.iconbtn[data-icon="shields"]').classList.toggle('active', !!S.shieldsOn);
@@ -11864,7 +13710,7 @@ const DFHud = (() => {
       document.querySelectorAll('[data-click="btnSonar"]').forEach(b => b.classList.toggle('cloaked', !!S.stealthOn));
       badge('sonar', S.stealthOn ? 'CLOAK' : (bs.cool.sonar > 0 ? Math.ceil(bs.cool.sonar) + 's' : ''), S.stealthOn ? 'warn' : '');
       cd('sonar', bs.cool.sonar / 6);
-      badge('decoy', String(S.decoyAmmo), S.decoyAmmo ? '' : 'warn');
+      badge('decoy', ((S && S.decoyAmmo) || 0) + '/' + ((S && S.stats && S.stats.components.decoy && S.stats.components.decoy.ammo) || 0), S && S.decoyAmmo ? '' : 'warn');
       const b = DFSim.currentDraw();
       badge('power', b.draw.toFixed(0) + '/' + b.output.toFixed(0), S.power.overdrawn ? 'warn' : '');
       document.querySelector('.iconbtn[data-icon="power"]').classList.toggle('alert', !!S.power.overdrawn);
@@ -11894,7 +13740,8 @@ const DFHud = (() => {
       setW($('insSig'), 100 * sig);
       setText($('insSigT'), Math.round(sig * 100) + '%');
       const hdg = String(Math.round(S.heading) % 360).padStart(3, '0');
-      setText($('insNav'), 'HDG ' + hdg + '° · SPD ' + Math.round(S.speed) + ' kt' + (S.stealthOn ? ' (CLOAK ¾)' : '') + ' · D ' + ($('depthVal') ? $('depthVal').textContent : '420 m'));
+      const dl = (typeof DFDepth !== 'undefined') ? DFDepth.getLayer(S.depthLayer || 1) : { short: 'L1 · SHALLOWS', depthLabel: '240 m' };
+      setText($('insNav'), dl.short + ' · ' + dl.depthLabel + ' · HDG ' + hdg + '° · ' + Math.round(S.speed) + ' kt' + (S.stealthOn ? ' (CLOAK ¾)' : ''));
     }
     // ---- credits ----
     if (typeof DFResources !== 'undefined') {
@@ -11933,6 +13780,22 @@ const DFHud = (() => {
       const cs = DFView.cameraFollowState();
       cf.hidden = !(dep && cs.paused);
     }
+    const asc = $('btnAscend');
+    if (asc) asc.hidden = !(dep && S.depthLayer > 1);
+    const dockBtn = $('btnDockRefit');
+    if (dockBtn) dockBtn.hidden = !(dep && DFSim.inDockZone && DFSim.inDockZone());
+    const rt = $('rimToast');
+    if (rt) {
+      const rw = dep ? S.rimWarning : null;
+      rt.hidden = !rw;
+      if (rw) setText(rt, '⚠ ' + rw.text);
+    }
+    const vb = $('victoryBanner');
+    if (vb) {
+      const vc = dep ? S.victoryBanner : null;
+      vb.hidden = !vc;
+      if (vc) { setText($('vicTitle'), '★ ' + vc.title); setText($('vicSub'), vc.sub); }
+    }
     if (typeof DFResources !== 'undefined') {
       const un = DFResources.R.nodes.filter(n => n.state === 'seep' && n.reserve > 0).length;
       const cand = DFResources.buildableNode();
@@ -11959,6 +13822,7 @@ const DFHud = (() => {
       document.querySelectorAll('.ministrip.open [data-harpoon]').forEach(b => b.classList.toggle('on', dep && S.harpoon.mode === b.dataset.harpoon));
     }
     if (openStrip === 'raider' && dep) { const rs = DFSim.raiderStatus(); setText($('msRaiderInfo'), (rs.bays - rs.out) + '/' + rs.bays + ' IN BAY · ' + (rs.out ? rs.states.join(' · ').toUpperCase() : 'ALL DOCKED')); }
+    if (openStrip === 'cluster') setText($('msClusterInfo'), !dep ? 'LAUNCH A SUB FIRST' : (L.cluster.none ? 'NOT FITTED — BUY IN DRYDOCK (50 CR FOR T1)' : L.cluster.name.toUpperCase() + ' · ' + S.clusterAmmo + '/' + S.clusterMax + ' CHARGES · ' + L.cluster.radius + ' m RADIUS · ' + L.cluster.duration + ' s'));
     if (openStrip === 'mine') setText($('msMineInfo'), 'MINES ' + bs.mines + '/' + bs.mineCapacity +
       (bs.mines < bs.mineCapacity ? (bs.mineFabPaused ? ' · FABRICATION PAUSED (POWER)' : ' · FABRICATING ' + Math.round((bs.mineFab || 0) * 100) + '% (~' + Math.round(bs.mineFabSec || 18) + ' s/mine)') : ' · BAY FULL') +
       ' · STATIC ' + bs.cool.discharge.toFixed(0) + ' s CD');
@@ -12361,6 +14225,21 @@ const DFHud = (() => {
     if (typeof DFSim !== 'undefined') {
       DFSim.on(type => { if (type === 'deploy') { follow = null; DFBridge.state.follow = null; throttleFrac = 0; if (typeof DFResources !== 'undefined') DFResources.placeNodes(); } });
     }
+    const mm = $('btnMinimap');
+    if (mm) mm.addEventListener('click', () => { DFAudio.click(); toggleMinimap(); });
+    const ascB = $('btnAscend');
+    if (ascB) ascB.addEventListener('click', () => { DFAudio.click(); if (DFSim.ascendLayer) DFSim.ascendLayer(); });
+    const dockB = $('btnDockRefit');
+    if (dockB) dockB.addEventListener('click', () => {
+      DFAudio.click();
+      const r = DFSim.dockAndRefit ? DFSim.dockAndRefit() : { ok: false };
+      if (!r.ok) return;
+      if (typeof DFBridge !== 'undefined') {
+      if (DFBridge.restockMines) DFBridge.restockMines();
+      DFBridge.log('Docked at Home Dock — hull repaired & ammo restocked');
+    }
+      if (typeof DFDrydock !== 'undefined') DFDrydock.open();
+    });
     const cf = $('btnCamFollow');
     if (cf) cf.addEventListener('click', () => { DFAudio.click(); if (DFView.resumeCameraFollow) DFView.resumeCameraFollow(true); cf.hidden = true; DFBridge.log('Camera follow re-engaged'); });
     if (typeof DFHazards !== 'undefined') {
@@ -12371,14 +14250,14 @@ const DFHud = (() => {
         else if (type === 'squid_grab' && data.side === 'atlantis') DFBridge.log('A giant squid grabbed an Atlantis sub');
       });
     }
-    if (typeof DFSim !== 'undefined') DFSim.on(type => { if (type === 'deploy' && typeof DFHazards !== 'undefined') DFHazards.reset(); });
+    if (typeof DFSim !== 'undefined') DFSim.on(type => { if (type === 'deploy' && typeof DFHazards !== 'undefined' && !(DFSim.sim && DFSim.sim.refitLaunch)) DFHazards.reset(); });
     updateHud();
   }
 
   return { init, harvesterQuick, frame, drawWorld, drawOverlay, onOceanTap, openMiniStrip, closeMiniStrip, quickAction, applyThrottle, lockFollow, clearFollow, harpoonAim, toggleEvasiveHud,
     getFollow() { return follow; }, syncThrottleFromBridge() { throttleFrac = 0; syncTelegraph(); },
     setReverseFrac(on) { throttleFrac = on ? REV_FRAC : 0; syncTelegraph(); }, tgPos, tgFrac,
-    deployDefensiveDivers, selectNextRaider, getOpenStrip() { return openStrip; }, getThrottleFrac() { return throttleFrac; }, STRIPS, HOLD_MS };
+    deployDefensiveDivers, selectNextRaider, toggleMinimap, isMinimapOpen, drawMinimap, deployClusterHud, getOpenStrip() { return openStrip; }, getThrottleFrac() { return throttleFrac; }, STRIPS, HOLD_MS };
 })();
 
 if (typeof document !== 'undefined' && document.getElementById('bridge')) {
