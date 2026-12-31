@@ -1,10 +1,12 @@
 # Depth Finder
 
+[![Support on Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/usefulmammal)
+
 ![Depth Finder banner](screenshots/banner.png)
 
 ## **[▶ Play Depth Finder in Your Browser](https://orinsstuffongit.github.io/depth-finder/)**
 
-**Depth Finder** is a futuristic, top-down tactical submarine-vs-submarine combat game set in the deep ocean, built around directional shields, torpedoes, sonar, and power management. Design your own sub in the modular Drydock, then dive into an endless, seeded ocean to explore, harvest resources, and take on the Atlantis fleet. Current release: **v0.23 (Beta)**. It runs directly in a desktop or mobile web browser, with nothing to download or install.
+**Depth Finder** is a futuristic, top-down tactical submarine-vs-submarine combat game set in the deep ocean, built around directional shields, torpedoes, sonar, and power management. Design your own sub in the modular Drydock, then dive into an endless, seeded ocean to explore, harvest resources, and take on the Atlantis fleet. Current release: **v0.24 (Beta)**. It runs directly in a desktop or mobile web browser, with nothing to download or install.
 
 > **Beta:** Depth Finder is an early public beta and is still being polished. Found a bug or have an idea? Please share it on [GitHub Issues](https://github.com/OrinsStuffonGit/depth-finder/issues). Feedback is welcome!
 
@@ -22,6 +24,7 @@
 - **Contestable resources:** oil, uranium, and heavy-water sites and derricks that earn Credits, which Atlantis subs may try to take or destroy.
 - **Neutral hazards:** giant squids, whirlpools, kelp beds, reefs, and more across a rich ocean floor.
 - **Phone-friendly controls:** chunky, finger-friendly HUD buttons designed to fit on screen.
+- **Optional support:** a small **☕ Support on Ko-fi** link at the bottom of the Drydock lets you support development.
 
 ## Controls
 
@@ -52,6 +55,10 @@
 **Fog of war while exploring the deep ocean**
 
 ![Fog of war](screenshots/fog_of_war.png)
+
+## Support
+
+Depth Finder is free to play. If you enjoy it, you can support development on [Ko-fi](https://ko-fi.com/usefulmammal).
 
 ## License & Ownership
 

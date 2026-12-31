@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   =====================================================================
-  DEPTH FINDER v0.23 — a top-down tactical submarine combat game
+  DEPTH FINDER v0.24 — a top-down tactical submarine combat game
   © 2026 Orin Wells. All rights reserved.
   Depth Finder is free to play for personal, noncommercial use only.
   You may not sell, sublicense, or commercially exploit this game or its
@@ -15,7 +15,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="author" content="Orin Wells">
 <meta name="copyright" content="© 2026 Orin Wells — Free to play for personal, noncommercial use only. All rights reserved.">
-<title>Depth Finder v0.23</title>
+<title>Depth Finder v0.24</title>
 <style>
 /* ==== styles/bridge.css ==== */
 /* =====================================================================
@@ -992,6 +992,19 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .dd-fit-actions .tbtn { flex: 1; min-height: 36px; font-size: 11px; }
 .dd-stk-list .dd-stk small { display: block; line-height: 1.25; }
 
+/* v0.24: optional support link, inside Drydock only */
+#drydock .dd-foot{align-items:center;flex-wrap:wrap;padding:2px 10px;gap:2px 10px}
+#drydock .dd-support{display:flex;align-items:center;justify-content:center;gap:10px;margin-left:auto}
+#drydock .dd-copyright{font-family:var(--sans);font-size:11px;color:var(--muted);white-space:nowrap}
+#drydock #kofiSupport{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:none;min-height:44px;min-width:144px;padding:2px 12px;border-radius:6px;font:12px/1.2 var(--sans);color:#a9cbd3;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#drydock #kofiSupport:hover,#drydock #kofiSupport:active{color:var(--cyan)}
+#drydock #kofiSupport:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+@media (max-width: 860px), (max-height: 500px) and (orientation: landscape) and (max-width: 960px) {
+ #drydock .dd-foot{display:flex;justify-content:center;flex-wrap:nowrap;padding:0 8px}
+ #drydock .dd-foot > #ddStatus,#drydock .dd-foot > .spacer,#drydock .dd-foot > .dd-foot-help{display:none}
+ #drydock .dd-support{margin:0 auto;width:100%;min-width:0}
+}
+
 </style>
 </head>
 <body>
@@ -1000,7 +1013,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
   <!-- ================= COMPACT TOP HUD STRIP ================= -->
   <header id="topbar">
     <div class="hud-title">
-      <span class="brand">DEPTH FINDER</span><span class="ver">v0.23</span>
+      <span class="brand">DEPTH FINDER</span><span class="ver">v0.24</span>
       <span class="vessel" id="vesselName">NO VESSEL</span>
     </div>
     <button class="power-pill idle" id="powerHud" data-open="power" aria-controls="drawer-power" aria-expanded="false" title="Reactor output vs. active power draw — tap for POWER options">
@@ -11355,7 +11368,7 @@ const DFDrydock = (() => {
             '<div class="dd-mlaunch"><button class="tbtn dd-accent dd-ibtn" id="ddRandom3">' + ddIc('random') + '<span>RANDOMIZE</span></button><button class="tbtn dd-launch dd-ibtn" id="ddLaunch2">' + ddIc('launch') + '<span>LAUNCH / UNDOCK</span></button></div>' +
           '</div>' +
         '</div>' +
-        '<div class="dd-foot"><span id="ddStatus">Drydock ready.</span><span class="spacer"></span><span>B · toggle Drydock · Esc · close</span></div>' +
+        '<div class="dd-foot"><span id="ddStatus">Drydock ready.</span><span class="spacer"></span><span class="dd-foot-help">B · toggle Drydock · Esc · close</span><span class="dd-support"><span class="dd-copyright">© 2026 Orin Wells</span><a id="kofiSupport" href="https://ko-fi.com/usefulmammal" target="_blank" rel="noopener">☕ Support on Ko-fi</a></span></div>' +
       '</div>';
     document.body.appendChild(root);
     canvas = $('ddCanvas'); ctx = canvas.getContext('2d');
@@ -11912,7 +11925,7 @@ const DFDrydock = (() => {
 /* =====================================================================
    DEPTH FINDER — OUTER-EDGE BRIDGE CONSOLE STATE & CONTROLS
    ===================================================================== */
-const GAME_VER = 'v0.23';
+const GAME_VER = 'v0.24';
 
 const DFBridge = (() => {
   const $ = id => document.getElementById(id);
