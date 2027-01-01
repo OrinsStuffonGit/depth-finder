@@ -15,7 +15,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="author" content="Orin Wells">
 <meta name="copyright" content="© 2026 Orin Wells — Free to play for personal, noncommercial use only. All rights reserved.">
-<title>Depth Finder v0.25 (Beta)</title>
+<title>Depth Finder v0.26 (Beta)</title>
 <style>
 /* ==== styles/bridge.css ==== */
 /* =====================================================================
@@ -1018,7 +1018,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
   <!-- ================= COMPACT TOP HUD STRIP ================= -->
   <header id="topbar">
     <div class="hud-title">
-      <span class="brand">DEPTH FINDER</span><span class="ver">v0.25 (Beta)</span>
+      <span class="brand">DEPTH FINDER</span><span class="ver">v0.26 (Beta)</span>
       <span class="vessel" id="vesselName">NO VESSEL</span>
     </div>
     <button class="power-pill idle" id="powerHud" data-open="power" aria-controls="drawer-power" aria-expanded="false" title="Reactor output vs. active power draw — tap for POWER options">
@@ -11701,11 +11701,12 @@ const DFDrydock = (() => {
   let btnDrag = null, dragGhost = null;
   function bindButtonDrag() {
     root.querySelectorAll('.dd-stk').forEach(b => {
-      b.style.touchAction = 'none';
+      // v0.26: let a vertical swipe on touchscreens scroll the list (browser sends pointercancel); sideways drags still drag the part.
+      b.style.touchAction = 'pan-y';
       b.addEventListener('pointerdown', e => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         btnDrag = { id: e.pointerId, kind: b.dataset.kind, stk: b.dataset.stk, sx: e.clientX, sy: e.clientY, active: false };
-        try { b.setPointerCapture(e.pointerId); } catch (err) {}
+        if (e.pointerType === 'mouse') { try { b.setPointerCapture(e.pointerId); } catch (err) {} }
       });
       b.addEventListener('pointermove', e => {
         if (!btnDrag || btnDrag.id !== e.pointerId) return;
@@ -12087,7 +12088,7 @@ const DFDrydock = (() => {
 /* =====================================================================
    DEPTH FINDER — OUTER-EDGE BRIDGE CONSOLE STATE & CONTROLS
    ===================================================================== */
-const GAME_VER = 'v0.25 (Beta)';
+const GAME_VER = 'v0.26 (Beta)';
 
 const DFBridge = (() => {
   const $ = id => document.getElementById(id);
