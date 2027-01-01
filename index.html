@@ -15,7 +15,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="author" content="Orin Wells">
 <meta name="copyright" content="© 2026 Orin Wells — Free to play for personal, noncommercial use only. All rights reserved.">
-<title>Depth Finder v0.24</title>
+<title>Depth Finder v0.25 (Beta)</title>
 <style>
 /* ==== styles/bridge.css ==== */
 /* =====================================================================
@@ -1005,6 +1005,11 @@ input,textarea{-webkit-user-select:text;user-select:text}
  #drydock .dd-support{margin:0 auto;width:100%;min-width:0}
 }
 
+.dd-preview-wrap.dd-remove-dragging,.dd-sys.dd-remove-dragging{outline:2px dashed #35e0d0;outline-offset:-2px}
+.dd-preview-wrap.dd-remove-outside,.dd-sys.dd-remove-outside{outline-color:#ff6464;box-shadow:inset 0 0 24px rgba(255,60,60,.4)}
+.dd-drag-ghost.dd-removing{border-color:#ff6464;background:rgba(85,15,20,.95);color:#fff;opacity:.9}
+.dd-tier.dd-remove-source{opacity:.55}
+#ddSystems .dd-tier.on{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 </style>
 </head>
 <body>
@@ -1013,7 +1018,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
   <!-- ================= COMPACT TOP HUD STRIP ================= -->
   <header id="topbar">
     <div class="hud-title">
-      <span class="brand">DEPTH FINDER</span><span class="ver">v0.24</span>
+      <span class="brand">DEPTH FINDER</span><span class="ver">v0.25 (Beta)</span>
       <span class="vessel" id="vesselName">NO VESSEL</span>
     </div>
     <button class="power-pill idle" id="powerHud" data-open="power" aria-controls="drawer-power" aria-expanded="false" title="Reactor output vs. active power draw — tap for POWER options">
@@ -11460,6 +11465,7 @@ const DFDrydock = (() => {
 
     bindCanvasPointer();
     bindButtonDrag();   // v0.14
+    bindSystemRemoveDrag();   // v0.25
     canvas.addEventListener('contextmenu', e => { e.preventDefault(); undo(); });
     canvas.addEventListener('pointerleave', () => { hover = null; });
     window.addEventListener('resize', () => { if (open_) sizeCanvas(); });
@@ -11496,39 +11502,193 @@ const DFDrydock = (() => {
     });
     canvas.addEventListener('pointerup', e => {
       if (!press || press.id !== e.pointerId) return;
-      const wasTap = !press.moved; press = null;
+      const wasTap = !press.moved && !(hullDrag && hullDrag.id === e.pointerId && (hullDrag.moved || Math.hypot(e.clientX - hullDrag.sx, e.clientY - hullDrag.sy) > 8)); press = null;
       if (wasTap) onCanvasTap(e);
       if (e.pointerType !== 'mouse') hover = null;
     });
     canvas.addEventListener('pointercancel', () => { press = null; hover = null; endHullDrag(false); });
-    // v0.14: drag an already-placed item across the hull (touch, pen and mouse)
+    // v0.14: drag a placed item across the hull; v0.25: drag it off the sub to remove it.
     canvas.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (hullDrag && hullDrag.id !== e.pointerId) return;
       const p = canvasToHull(e), idx = hitSticker(p);
-      if (idx >= 0) hullDrag = { id: e.pointerId, idx, dx: build.stickers[idx].x - p.x, dy: build.stickers[idx].y - p.y, moved: false, sx: e.clientX, sy: e.clientY };
+      if (idx >= 0) hullDrag = { id: e.pointerId, idx, item: build.stickers[idx], build, original: Object.assign({}, build.stickers[idx]), dx: build.stickers[idx].x - p.x, dy: build.stickers[idx].y - p.y, moved: false, outside: false, sx: e.clientX, sy: e.clientY };
+      else hullDrag = null;
     });
     canvas.addEventListener('pointermove', e => {
       if (!hullDrag || hullDrag.id !== e.pointerId) return;
-      if (!hullDrag.moved && Math.hypot(e.clientX - hullDrag.sx, e.clientY - hullDrag.sy) > 8) { hullDrag.moved = true; pushUndo(); }
-      if (!hullDrag.moved) return;
-      if (press && press.id === e.pointerId) press.moved = true;
-      const p = canvasToHull(e), st = build.stickers[hullDrag.idx];
-      if (!st) return;
-      const c = clampToHull(p.x + hullDrag.dx, p.y + hullDrag.dy);
+      if (updateHullDrag(e) && e.cancelable) e.preventDefault();
+    });
+    canvas.addEventListener('pointerup', e => {
+      if (!hullDrag || hullDrag.id !== e.pointerId) return;
+      updateHullDrag(e);
+      const d = hullDrag; hullDrag = null;
+      clearRemoveFeedback();
+      if (!d.moved || d.build !== build || build.stickers[d.idx] !== d.item) return;
+      if (d.outside) {
+        // Use the existing removal action with one Undo step back to the original position.
+        d.item = build.stickers[d.idx];
+        for (const k of Object.keys(d.item)) delete d.item[k];
+        Object.assign(d.item, d.original);
+        placedSel = d.idx;
+        d.reusingUndo = true;
+        reusingDragUndo = true;
+        try { $('ddRemoveSel').click(); } finally { reusingDragUndo = false; }
+      } else status('Moved ' + stickerName(d.item) + '.');
+      if (!d.outside) refresh();
+    });
+    canvas.addEventListener('lostpointercapture', e => {
+      if (hullDrag && hullDrag.id === e.pointerId) { press = null; cancelHullDrag(); }
+    });
+  }
+
+  function updateHullDrag(e) {
+    const d = hullDrag;
+    if (!d || d.build !== build || build.stickers[d.idx] !== d.item) return false;
+    if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 8) { d.moved = true; pushUndo(); d.undo = undoStack[undoStack.length - 1]; }
+    if (!d.moved) return false;
+    if (press && press.id === e.pointerId) press.moved = true;
+    const p = canvasToHull(e), st = d.item;
+    const r = canvas.getBoundingClientRect();
+    const inCanvas = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    const x = p.x + d.dx, y = p.y + d.dy;
+    d.outside = !inCanvas || !DFSubRenderer.isOnHull(build.fuselage, x, y);
+    if (d.outside) {
+      for (const k of Object.keys(st)) delete st[k];
+      Object.assign(st, d.original);
+    } else {
+      const c = clampToHull(x, y);
       st.x = Math.round(c.x * 10) / 10; st.y = Math.round(c.y * 10) / 10;
       orientSticker(st);
-      drawPreview(0);
-      if (e.cancelable) e.preventDefault();
-    });
-    const finish = e => {
-      if (!hullDrag || hullDrag.id !== e.pointerId) return;
-      const d = hullDrag; hullDrag = null;
-      if (d.moved) { if (press) press.moved = true; const st = build.stickers[d.idx]; status('Moved ' + (st ? stickerName(st) : 'item') + '.'); refresh(); }
-    };
-    canvas.addEventListener('pointerup', finish);
+    }
+    showRemoveFeedback(stickerName(st), e, canvas.parentElement, d.outside);
+    drawPreview(0);
+    return true;
   }
-  let hullDrag = null;
-  function endHullDrag() { hullDrag = null; }
+  let hullDrag = null, reusingDragUndo = false;
+  function cancelHullDrag() {
+    const d = hullDrag; hullDrag = null;
+    clearRemoveFeedback();
+    if (d && d.moved && d.build === build && build.stickers[d.idx] === d.item) {
+      for (const k of Object.keys(d.item)) delete d.item[k];
+      Object.assign(d.item, d.original);
+      if (undoStack[undoStack.length - 1] === d.undo) undoStack.pop();
+      drawPreview(0);
+    }
+  }
+  function endHullDrag() { cancelHullDrag(); }
+
+  let removeGhost = null;
+  function clearRemoveFeedback() {
+    if (!removeGhost) return;
+    if (removeGhost._area) removeGhost._area.classList.remove('dd-remove-dragging', 'dd-remove-outside');
+    removeGhost._area = null;
+    removeGhost.style.display = 'none';
+    root.querySelectorAll('.dd-remove-source').forEach(el => el.classList.remove('dd-remove-source'));
+  }
+  function showRemoveFeedback(name, e, area, outside) {
+    if (!removeGhost) {
+      removeGhost = document.createElement('div');
+      removeGhost.className = 'dd-drag-ghost';
+      removeGhost.setAttribute('aria-hidden', 'true');
+      root.appendChild(removeGhost);
+    }
+    removeGhost._area = area;
+    area.classList.add('dd-remove-dragging');
+    area.classList.toggle('dd-remove-outside', outside);
+    removeGhost.classList.toggle('dd-removing', outside);
+    removeGhost.textContent = name + ' — ' + (outside ? 'Release to remove' : 'Drop outside to remove');
+    removeGhost.style.display = 'block';
+    const gw = removeGhost.offsetWidth || 180, gh = removeGhost.offsetHeight || 36;
+    removeGhost.style.left = Math.max(4, Math.min(window.innerWidth - gw - 4, e.clientX + 14)) + 'px';
+    removeGhost.style.top = Math.max(4, Math.min(window.innerHeight - gh - 4, e.clientY - gh - (e.pointerType === 'touch' ? 24 : 12))) + 'px';
+  }
+
+  // v0.25: installed optional systems are shown in SYSTEMS. Touch uses a short hold so swiping still scrolls.
+  let sysDrag = null, suppressSysClick = false;
+  function cancelSysDrag() {
+    if (sysDrag) { clearTimeout(sysDrag.timer); sysDrag = null; if (!hullDrag) clearRemoveFeedback(); }
+  }
+  function insideRect(e, el) {
+    const r = el.getBoundingClientRect();
+    return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  }
+  function sysDropOutside(e, d) {
+    if (insideRect(e, d.box)) return false;
+    if (insideRect(e, canvas)) {
+      const p = canvasToHull(e);
+      if (DFSubRenderer.isOnHull(build.fuselage, p.x, p.y)) return false;
+    }
+    return true;
+  }
+  function bindSystemRemoveDrag() {
+    const systems = $('ddSystems');
+    const begin = d => {
+      d.active = true;
+      try { systems.setPointerCapture(d.id); } catch (err) {}
+      d.button.classList.add('dd-remove-source');
+    };
+    window.addEventListener('pointerdown', () => { suppressSysClick = false; }, true);
+    systems.addEventListener('pointerdown', e => {
+      if (!open_ || !build || !e.isPrimary || sysDrag || hullDrag || btnDrag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      const btn = e.target.closest('[data-comp]'); if (!btn) return;
+      const cat = btn.dataset.cat;
+      if (!dfIsOptionalSystem(cat)) return;
+      const c = dfResolveLoadout(build.loadout)[cat];
+      if (!c || c.none || c.id !== btn.dataset.comp) return;
+      const d = sysDrag = { id: e.pointerId, button: btn, box: btn.closest('.dd-sys'), cat, comp: c.id, name: c.name, build, sx: e.clientX, sy: e.clientY, active: false, touch: e.pointerType === 'touch', timer: 0 };
+      if (d.touch) d.timer = setTimeout(() => {
+        if (sysDrag !== d || !open_) return;
+        begin(d);
+        showRemoveFeedback(d.name, { clientX: d.sx, clientY: d.sy, pointerType: 'touch' }, d.box, false);
+      }, 350);
+    });
+    window.addEventListener('pointermove', e => {
+      const d = sysDrag; if (!d || d.id !== e.pointerId) return;
+      if (!d.active && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 10) {
+        if (d.touch) { cancelSysDrag(); return; }
+        begin(d);
+      }
+      if (d.active) {
+        showRemoveFeedback(d.name, e, d.box, sysDropOutside(e, d));
+        if (e.cancelable) e.preventDefault();
+      }
+    });
+    systems.addEventListener('touchmove', e => { if (sysDrag && sysDrag.active && e.cancelable) e.preventDefault(); }, { passive: false });
+    systems.addEventListener('contextmenu', e => { if (sysDrag && sysDrag.touch) e.preventDefault(); });
+    systems.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest('[data-comp]')) e.preventDefault(); });
+    window.addEventListener('pointerup', e => {
+      const d = sysDrag; if (!d || d.id !== e.pointerId) return;
+      let remove = false;
+      if (d.active) {
+        suppressSysClick = true;
+        const c = dfResolveLoadout(build.loadout)[d.cat];
+        remove = open_ && d.build === build && c && !c.none && c.id === d.comp && sysDropOutside(e, d);
+      }
+      cancelSysDrag();
+      try { if (systems.hasPointerCapture(e.pointerId)) systems.releasePointerCapture(e.pointerId); } catch (err) {}
+      if (remove) {
+        const cbx = systems.querySelector('[data-none="' + d.cat + '"]');
+        if (cbx) {
+          cbx.checked = true;
+          cbx.dispatchEvent(new Event('change', { bubbles: true }));
+          status('Removed ' + d.name + '.');
+        }
+      }
+    });
+    window.addEventListener('pointercancel', e => { if (sysDrag && sysDrag.id === e.pointerId) cancelSysDrag(); });
+    window.addEventListener('click', e => {
+      if (suppressSysClick && e.detail !== 0) {
+        suppressSysClick = false; e.stopImmediatePropagation(); e.preventDefault();
+      }
+    }, true);
+    window.addEventListener('blur', cancelAllRemoveDrags);
+  }
+  function cancelAllRemoveDrags() {
+    if (hullDrag) { press = null; cancelHullDrag(); }
+    cancelSysDrag();
+  }
+
   // v0.14: keep a point on the hull outline; if outside, walk toward the hull centre, then search nearby.
   function clampToHull(x, y) {
     const on = (px, py) => DFSubRenderer.isOnHull(build.fuselage, px, py);
@@ -11582,8 +11742,9 @@ const DFDrydock = (() => {
 
   function status(msg, warn) { const s = $('ddStatus'); s.textContent = msg; s.className = warn ? 'warn' : ''; }
 
-  function pushUndo() { undoStack.push(JSON.stringify({ fuselage: build.fuselage, stickers: build.stickers })); if (undoStack.length > 40) undoStack.shift(); }
+  function pushUndo() { if (reusingDragUndo) return; undoStack.push(JSON.stringify({ fuselage: build.fuselage, stickers: build.stickers })); if (undoStack.length > 40) undoStack.shift(); }
   function undo() {
+    if (hullDrag) { cancelAllRemoveDrags(); return; }
     const u = undoStack.pop(); if (!u) { status('Nothing to undo.', true); return; }
     const o = JSON.parse(u); build.fuselage = o.fuselage; build.stickers = o.stickers; DFAudio.click(); refresh();
   }
@@ -11609,7 +11770,7 @@ const DFDrydock = (() => {
     const hit = hitSticker(p);
     if (hit >= 0 && (!stickerSel || placedSel === hit)) {
       placedSel = hit;
-      status(stickerName(build.stickers[hit]) + ' selected — drag to reposition, or use Remove selected.');
+      status(stickerName(build.stickers[hit]) + ' selected — drag to reposition, or drag off the sub to remove.');
       refresh();
       return;
     }
@@ -11901,6 +12062,7 @@ const DFDrydock = (() => {
   }
   function close() {
     if (!root) return;
+    cancelAllRemoveDrags();
     const wasOpen = open_;
     open_ = false; root.classList.remove('open'); cancelAnimationFrame(rafId);
     if (wasOpen) resumeOcean();   // v0.06: restart the ocean loop (also covers Launch to Ocean)
@@ -11916,7 +12078,7 @@ const DFDrydock = (() => {
   function toggle() { if (open_) close(); else open(); }
   function isOpen() { return open_; }
   function getBuild() { return build ? dfClone(build) : null; }
-  function setBuild(b) { build = dfSanitizeBuild(b); if (open_) refresh(); }
+  function setBuild(b) { cancelAllRemoveDrags(); build = dfSanitizeBuild(b); if (open_) refresh(); }
 
   return { tierIcon, stickerIcon, isOwned, buyAndEquip, DD_TIER_ICONS, DD_STICKER_ICONS, open, close, toggle, isOpen, getBuild, setBuild, setTab, getTab, cb };
 })();
@@ -11925,7 +12087,7 @@ const DFDrydock = (() => {
 /* =====================================================================
    DEPTH FINDER — OUTER-EDGE BRIDGE CONSOLE STATE & CONTROLS
    ===================================================================== */
-const GAME_VER = 'v0.24';
+const GAME_VER = 'v0.25 (Beta)';
 
 const DFBridge = (() => {
   const $ = id => document.getElementById(id);
